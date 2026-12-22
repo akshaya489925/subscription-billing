@@ -1,3 +1,10 @@
+# Subscription Billing and Usage Metering
+
+The Laravel application has a merchant-scoped billing schema, session sign-in, and a Sanctum bearer-token foundation. The current dashboard and workspace pages verify access. Usage ingestion and dashboard analytics are future work.
+
+- [Authentication and tenancy](docs/authentication-and-tenancy.md) covers local demo accounts, routes, policy checks, and token commands.
+- [Billing database design](docs/database-design.md) covers the schema, indexes, and billing assumptions.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

@@ -324,3 +324,339 @@ After implementation, provide:
 6. Recommended next development phase.
 
 Implement the database architecture and Eloquent models now.
+
+## Prompt 004
+
+Act as a Senior Laravel Backend Developer and Application Security Architect.
+
+Continue developing the existing Subscription Billing & Usage-Metering System for a Senior Laravel Developer take-home assignment.
+
+Project location: C:\xampp84\htdocs\subscription-billing
+
+Technology stack:
+- Laravel 12
+- PHP 8.4
+- MySQL/MariaDB
+- Laravel Sanctum
+- Single-database multi-tenant architecture
+- Laravel Blade and Bootstrap for the frontend in later phases
+
+## Previous Phase
+
+The previous phase focused on database architecture, migrations, Eloquent models, relationships, database constraints, indexes, and scalability documentation.
+
+Before making changes:
+- Inspect the existing implementation.
+- Review the migrations, models, enums, routes, tests, composer.json, bootstrap/app.php, and database design documentation.
+- Verify the actual implementation rather than assuming the previous phase was completed correctly.
+- Reuse existing classes and conventions.
+- Do not recreate the project or duplicate existing functionality.
+
+## Current Phase: Authentication, Authorization and Multi-Tenant Isolation
+
+Implement a secure, lightweight authentication and tenant isolation foundation for the application.
+
+## 1. User and Merchant Association
+
+Use Laravel's existing User model and users table.
+
+Support two application roles:
+
+- Super Admin: Can manage and access all merchants.
+- Merchant Admin: Can access and manage only their assigned merchant.
+
+These roles are implementation assumptions for demonstrating secure multi-tenancy, not explicit requirements of the assignment.
+
+Implement:
+- A PHP backed enum for user roles.
+- A nullable merchant_id foreign key on the users table.
+- A role column.
+- An is_active boolean column.
+- Appropriate indexes.
+- User-to-Merchant and Merchant-to-User relationships.
+- Explicit model casts.
+- Secure mass-assignment protection.
+
+Business rules:
+- Super Admin users must not require a merchant association.
+- Merchant Admin users must belong to a valid merchant.
+- Inactive users must not authenticate or access protected resources.
+- Inactive merchants must not access tenant-specific operations.
+- Public registration must not allow users to assign their own roles or merchant IDs.
+
+Do not introduce a complex third-party role and permission package. Laravel native authorization is sufficient for this assignment.
+
+## 2. Web Authentication
+
+Implement session-based authentication for the future merchant dashboard.
+
+Provide:
+- Login page.
+- Login processing.
+- Logout functionality.
+- Secure password verification.
+- Remember-me functionality if appropriate.
+- Login request validation.
+- Login rate limiting.
+- Session regeneration after successful login.
+- Session invalidation and CSRF token regeneration after logout.
+- Guest and authenticated route protection.
+- Meaningful validation and authentication error messages.
+
+Use Laravel's built-in authentication facilities.
+
+Create a minimal, clean Blade login page using Bootstrap 5. Avoid spending unnecessary time on visual design.
+
+Create a temporary authenticated dashboard page or route to verify successful login. Do not implement the actual merchant dashboard analytics in this phase.
+
+Do not implement public registration, password reset, email verification, or two-factor authentication unless already present and required by the existing application.
+
+## 3. API Authentication
+
+Use Laravel Sanctum for authenticated API requests.
+
+Inspect whether Sanctum is already installed and configured before installing or modifying anything.
+
+Support:
+- Secure bearer-token authentication.
+- Merchant-scoped API access.
+- Token creation and revocation through a minimal authorized workflow or an Artisan command.
+- Explicit token abilities.
+
+Suggested token abilities:
+- usage:write
+- dashboard:read
+
+Ensure that:
+- API tokens belong to an authorized user associated with a merchant.
+- The authenticated merchant is derived from trusted authentication context.
+- Merchant IDs provided by API clients are never trusted without authorization.
+- Tokens cannot grant permissions beyond the associated user's role.
+- Inactive users and inactive merchants cannot use existing tokens.
+- Plain-text API tokens are displayed only when initially generated.
+- Plain-text tokens are never stored in logs, documentation, seeders, or Git history.
+
+Prepare the authentication foundation for the future POST /usage and GET /merchants/{id}/dashboard endpoints.
+
+Do not implement their business logic in this phase.
+
+## 4. Tenant Context
+
+Implement an explicit, reusable tenant context mechanism suitable for both web and API requests.
+
+Requirements:
+- Resolve the merchant from the authenticated user.
+- Support explicitly authorized merchant selection for Super Admin users.
+- Reject unauthorized tenant access.
+- Never resolve tenant identity solely from untrusted request input.
+- Avoid static mutable tenant state.
+- Prevent tenant context from leaking between requests or long-running queue workers.
+- Ensure tenant-specific services and future queue jobs can receive an explicit merchant ID.
+
+Do not implement a global Eloquent scope that silently depends on auth()->user().
+
+Use explicit tenant query scopes, policies, middleware, and service-level authorization as appropriate.
+
+Keep the architecture simple and maintainable.
+
+## 5. Authorization Policies
+
+Implement Laravel authorization policies for the relevant existing models:
+
+- Merchant
+- Plan
+- Customer
+- Subscription
+- SubscriptionPeriod
+- UsageEvent
+- DailyUsageSummary
+- Invoice
+- InvoiceItem
+
+Ensure that:
+- Merchant Admin users can access only records belonging to their merchant.
+- Super Admin users can access authorized merchant records.
+- Nested resources are validated against their parent merchant or subscription.
+- Unauthorized cross-tenant access returns an appropriate HTTP 403 or 404 response.
+- Authorization is enforced on the server, not only by hiding frontend buttons.
+- Historical usage events, subscription pricing snapshots, and generated invoice records cannot be arbitrarily modified or deleted.
+- Super Admin privileges do not bypass financial record integrity rules.
+
+Use Laravel 12 policy discovery or explicit registration where necessary.
+
+Do not create unnecessary CRUD controllers in this phase.
+
+## 6. Middleware and Route Protection
+
+Implement reusable middleware where appropriate for:
+
+- Active user verification.
+- Active merchant verification.
+- Merchant context resolution.
+- Role-based access.
+- API token ability verification.
+
+Register middleware aliases using the Laravel 12 bootstrap/app.php configuration structure.
+
+Organize routes clearly:
+- Public authentication routes.
+- Authenticated web routes.
+- Super Admin routes.
+- Merchant-specific routes.
+- Authenticated API routes.
+
+Do not expose tenant-specific business data through unauthenticated endpoints.
+
+Use consistent route naming and avoid duplicate route definitions.
+
+## 7. Demo Seeders
+
+Create or update development seeders to provide:
+
+- One Super Admin user.
+- Two merchants.
+- One Merchant Admin user for each merchant.
+- Sample merchant-associated plans and customers where needed for authorization tests.
+
+Requirements:
+- Use fictional demonstration data only.
+- Make seeders safe to rerun.
+- Hash all passwords.
+- Obtain demonstration passwords from local environment configuration or another clearly documented local-only mechanism.
+- Do not hardcode real credentials or API tokens.
+- Do not automatically seed production databases.
+- Document how evaluators can create local demonstration accounts.
+
+## 8. Automated Tests
+
+Add focused feature tests covering:
+
+Authentication:
+- Successful login.
+- Invalid credentials.
+- Inactive user login rejection.
+- Logout.
+- Guest access to protected routes.
+- Login rate limiting.
+
+Tenant isolation:
+- Merchant A can access its own records.
+- Merchant A cannot access Merchant B's records.
+- Merchant A cannot manipulate merchant_id to access another tenant.
+- Merchant Admin cannot access Super Admin functionality.
+- Super Admin can access authorized merchant records.
+- Inactive merchant access is rejected.
+- Cross-tenant nested resource access is rejected.
+
+API authentication:
+- Unauthenticated requests return HTTP 401.
+- Valid Sanctum tokens are accepted.
+- Invalid or revoked tokens are rejected.
+- Tokens without the required ability are rejected.
+- Merchant-scoped tokens cannot access another merchant's resources.
+- Inactive users cannot use previously issued tokens.
+
+Use isolated test databases and factories.
+
+If the actual business endpoints are not implemented yet, test authorization policies and middleware directly or through isolated test-only routes. Do not add insecure placeholder endpoints to production routes.
+
+Do not run destructive database commands against the development database.
+
+## 9. Documentation
+
+Create docs/authentication-and-tenancy.md containing:
+
+- Authentication architecture.
+- Supported roles and permissions.
+- User-to-merchant association.
+- Web session authentication flow.
+- API token authentication flow.
+- Tenant context resolution.
+- Cross-tenant access prevention.
+- Token creation and revocation instructions.
+- Demonstration account setup.
+- Queue worker tenant isolation considerations.
+- Security assumptions and limitations.
+
+Update README.md with a concise summary and a link to this documentation.
+
+Clearly distinguish implemented features from future improvements.
+
+## 10. Code Quality and Security
+
+Follow:
+- PSR-12 and Laravel conventions.
+- Laravel Form Requests where appropriate.
+- PHP 8.4-compatible syntax.
+- Explicit return types.
+- Dependency injection where useful.
+- Thin controllers.
+- Reusable policies and middleware.
+- Secure session management.
+- CSRF protection.
+- Blade output escaping.
+- Proper HTTP status codes.
+
+Avoid:
+- Unnecessary third-party packages.
+- Overengineered repository patterns.
+- Hardcoded credentials.
+- Trusting merchant IDs from request payloads.
+- Disabling security middleware.
+- Modifying unrelated existing functionality.
+- Logging sensitive authentication information.
+
+## 11. Verification
+
+After implementation:
+
+- Run PHP syntax checks on modified files.
+- Run Laravel Pint on modified PHP files.
+- Run php artisan route:list.
+- Run php artisan migrate:status.
+- Apply pending migrations to the configured local development database only if safe.
+- Run the new authentication and tenant isolation tests.
+- Run the complete existing test suite.
+- Verify that previous database architecture tests still pass.
+
+Never run migrate:fresh, migrate:reset, db:wipe, or destructive SQL against the development database.
+
+Do not claim tests passed unless they were actually executed successfully.
+
+## 12. Mandatory AI Prompt Log
+
+Append this complete prompt verbatim to prompts/prompt-log.md in chronological order.
+
+Do not summarize, paraphrase, modify, or delete previous prompt entries.
+
+If you cannot reproduce the exact prompt, report that limitation so I can append it manually.
+
+## Scope Restrictions
+
+Do not implement:
+- Merchant, Plan, or Customer CRUD modules.
+- Subscription creation or plan-change business logic.
+- Usage event ingestion.
+- Usage aggregation jobs.
+- Billing calculations.
+- Invoice generation.
+- Redis caching.
+- Merchant dashboard analytics.
+
+Do not commit or push to GitHub automatically.
+
+## Expected Final Report
+
+Provide:
+1. Summary of implemented authentication and authorization features.
+2. List of created and modified files.
+3. Database migration changes.
+4. Tenant isolation and security decisions.
+5. Routes and middleware implemented.
+6. Demo account setup instructions.
+7. API token generation instructions.
+8. Actual migration, formatting, and test results.
+9. Remaining issues, assumptions, or limitations.
+10. Recommended next development phase.
+
+Implement the authentication, authorization, and multi-tenant isolation foundation now.

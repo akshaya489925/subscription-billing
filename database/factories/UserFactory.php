@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\UserRole;
+use App\Models\Merchant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -40,6 +42,24 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
+        ]);
+    }
+
+    public function superAdmin(): static
+    {
+        return $this->state([
+            'role' => UserRole::SuperAdmin,
+            'merchant_id' => null,
+            'is_active' => true,
+        ]);
+    }
+
+    public function merchantAdmin(Merchant $merchant): static
+    {
+        return $this->state([
+            'role' => UserRole::MerchantAdmin,
+            'merchant_id' => $merchant->id,
+            'is_active' => true,
         ]);
     }
 }
