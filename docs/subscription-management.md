@@ -32,7 +32,7 @@ php artisan subscriptions:rollover
 
 In deployment, configure Laravel's scheduler to run every minute. The command processes subscriptions in ID batches, reports individual failures, and safely retries overdue boundaries. It records each successor at its effective boundary, including when the command runs late. List and detail reads leave subscription state alone. A past-due cycle can remain visible until the scheduler or a successful subscription mutation processes it. [Laravel task scheduling](https://laravel.com/docs/12.x/scheduling)
 
-The catalog currently retains the latest plan values. If a rollover runs late and a plan price or eligibility changed after the effective boundary, the worker can only use the values available at processing time. Versioned catalog terms would let a future implementation recover the exact prior values for a missed boundary. A future usage writer must roll over or reconcile a due subscription before assigning usage at or beyond a cycle end.
+The catalog currently retains the latest plan values. If a rollover runs late and a plan price or eligibility changed after the effective boundary, the worker can only use the values available at processing time. Versioned catalog terms would let a future implementation recover the exact prior values for a missed boundary. The [usage API](usage-api.md) rejects events beyond an unprocessed cycle boundary. Run rollover before retrying such an event.
 
 ## Integrity
 

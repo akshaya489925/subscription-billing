@@ -18,6 +18,7 @@ abstract class AuthDatabaseTestCase extends TestCase
                 'foreign_key_constraints' => true,
             ],
             'cache.default' => 'array',
+            'cache.limiter' => 'array',
             'session.driver' => 'array',
         ]);
 

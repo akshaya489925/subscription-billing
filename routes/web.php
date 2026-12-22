@@ -6,6 +6,7 @@ use App\Http\Controllers\Management\CustomerController;
 use App\Http\Controllers\Management\MerchantController;
 use App\Http\Controllers\Management\PlanController;
 use App\Http\Controllers\Management\SubscriptionController;
+use App\Http\Controllers\Management\UsageEventController;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -57,6 +58,7 @@ Route::middleware('auth')->group(function (): void {
                     ->name('subscriptions.plan.update');
                 Route::patch('subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])
                     ->name('subscriptions.cancel');
+                Route::get('usage-events', [UsageEventController::class, 'index'])->name('usage-events.index');
             });
     });
 });

@@ -799,3 +799,98 @@ Do not implement usage ingestion, usage aggregation, proration calculations, or 
 
 
 Do not commit or push changes automatically.
+
+## Prompt 007
+
+Implement a secure, high-throughput usage ingestion API.
+
+
+
+**Usage API**
+
+- Implement POST /usage under the existing API route configuration.
+- Accept event_id, customer_id, units, and occurred_at.
+- Authenticate requests using merchant-scoped Sanctum API tokens with the usage:write ability.
+- Resolve merchant identity from the authenticated context.
+- Validate the customer, subscription, and applicable subscription period based on the event timestamp.
+- Store usage events with the correct merchant, customer, subscription, subscription period, and usage date.
+- Reject invalid units, future timestamps, unauthorized customers, and events outside valid subscription periods.
+- Define and document a late-arriving event policy, including handling events for finalized billing cycles.
+
+**Idempotency**
+
+- Use the existing unique constraint on merchant_id and event_id.
+- Repeated requests with the same event ID and identical payload must not create duplicate records.
+- Return a successful idempotent response for identical duplicate requests.
+- Return HTTP 409 when the same event ID is reused with a different payload.
+- Handle concurrent duplicate requests safely using database-level constraints.
+- Do not rely solely on application-level existence checks.
+
+**Performance**
+
+- Optimize the endpoint for high-volume usage ingestion and 5 million or more stored events.
+- Use efficient indexed queries and minimize database round trips.
+- Avoid unnecessary Eloquent relationship loading.
+- Keep usage ingestion lightweight.
+- Do not perform usage aggregation, billing calculations, or invoice generation during the API request.
+- Preserve usage events as immutable records.
+
+**Rate Limiting**
+
+- Implement configurable rate limiting per API token.
+- Use 120 requests per minute as the default demonstration limit.
+- Return HTTP 429 when the limit is exceeded.
+- Include appropriate rate-limit response headers.
+- Support Redis-backed rate limiting when Redis is configured.
+
+**API Response**
+
+- Return consistent JSON responses and appropriate HTTP status codes.
+- Return HTTP 201 for newly created events.
+- Return HTTP 200 for identical duplicate events.
+- Handle authentication, authorization, validation, and idempotency conflicts appropriately.
+
+**Frontend**
+
+- Implement a read-only Usage Events listing using the existing Bootstrap layout.
+- Include customer, subscription, event ID, units, and occurrence date.
+- Provide date range filters, customer filters, search, and server-side pagination.
+- Ensure listing queries use appropriate indexes and tenant isolation.
+- Do not load all usage records into memory.
+
+**Testing**\
+Add automated tests covering:
+
+- Successful usage ingestion.
+- Duplicate event handling.
+- Conflicting duplicate payloads.
+- Concurrent duplicate protection.
+- Invalid request validation.
+- Unauthorized and cross-tenant requests.
+- Missing or invalid API tokens.
+- Missing token abilities.
+- Subscription period resolution after mid-cycle plan changes.
+- Late-arriving events and finalized billing cycles.
+- Rate-limit enforcement.
+
+Document the API endpoint, authentication, example requests and responses, idempotency behavior, rate limiting, and performance considerations.
+
+
+
+Follow Laravel best practices. Use Form Requests, a dedicated UsageIngestionService, thin controllers, and existing authorization mechanisms.
+
+
+
+Run Laravel Pint and automated tests. Report actual results, modified files, assumptions, and unresolved issues. Do not claim high-volume performance has been verified unless an actual benchmark was executed.
+
+
+
+Append this exact prompt to prompts/prompt-log.md without modifying previous entries.
+
+
+
+Do not implement daily aggregation, billing calculations, or invoice generation in this phase.
+
+
+
+Do not commit or push changes automatically.

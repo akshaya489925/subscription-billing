@@ -37,7 +37,7 @@ Workers and domain services should receive a trusted merchant ID as an explicit 
 
 ## API tokens
 
-Sanctum authenticates bearer tokens. API routes should use the `merchant-api` middleware group and the required `abilities` middleware. The group checks authentication, active account state, token ownership and its bound merchant, and resolves an active tenant. Use `abilities:usage:write` for usage ingestion and `abilities:dashboard:read` for dashboard reads. Future routes also need their resource policy checks. The group is exercised through test-only routes until those endpoints are implemented.
+Sanctum authenticates bearer tokens. API routes use the `merchant-api` middleware group and the required `abilities` middleware. The group checks authentication, active account state, token ownership and its bound merchant, and resolves an active tenant. The [usage API](usage-api.md) uses `abilities:usage:write`. Future dashboard reads will require `abilities:dashboard:read` and their resource policy checks.
 
 A trusted application console operator can issue tokens for an active Merchant Admin at an active merchant. Each token is bound to its issuing merchant, expires after 30 days, and grants only the selected abilities. Sanctum persists the hash. The secret is written to the terminal once at issuance. Copy it to a secret store and send it in the HTTP `Authorization: Bearer <token>` header when using a protected API. Keep secrets out of logs, recordings, source control and command-line arguments. [Laravel Sanctum](https://laravel.com/docs/12.x/sanctum)
 
@@ -71,4 +71,4 @@ Use the **Merchant workspace** link as either Merchant Admin. As a Super Admin, 
 
 ## Operational assumptions
 
-Public registration, recovery, verification and MFA are outside this phase. Use HTTPS, secure session cookies and debug disabled for a hosted environment. A Super Admin manages the merchant lifecycle. User account lifecycle changes still require trusted administrative code. The tests use isolated SQLite databases and real Sanctum bearer authentication without publishing any business API route.
+Public registration, recovery, verification and MFA are outside this phase. Use HTTPS, secure session cookies and debug disabled for a hosted environment. A Super Admin manages the merchant lifecycle. User account lifecycle changes still require trusted administrative code. The tests use isolated SQLite databases and real Sanctum bearer authentication.
