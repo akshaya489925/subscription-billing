@@ -1,25 +1,21 @@
-@extends('layouts.auth')
+@extends('layouts.admin')
 
-@section('title', $title)
+@section('title')
+    {{ $title }}
+@endsection
 
 @section('content')
-    <section class="card shadow-sm">
-        <div class="card-body p-4">
-            <h1 class="h3">{{ $title }}</h1>
-            <p>Signed in as {{ auth()->user()->name }}.</p>
-            <nav class="d-flex flex-wrap gap-3 mb-4" aria-label="Workspace">
-                <a href="{{ route('dashboard') }}">Dashboard</a>
-                @if(auth()->user()->role === \App\Enums\UserRole::MerchantAdmin && ! isset($tenant))
-                    <a href="{{ route('merchants.workspace', auth()->user()->merchant_id) }}">Merchant workspace</a>
-                @endif
-                @if(auth()->user()->role === \App\Enums\UserRole::SuperAdmin)
-                    <a href="{{ route('admin.home') }}">Super Admin</a>
-                @endif
-            </nav>
-            <form method="post" action="{{ route('logout') }}">
-                @csrf
-                <button class="btn btn-outline-secondary" type="submit">Sign out</button>
-            </form>
-        </div>
+    <section class="admin-panel p-4">
+        @if(isset($tenant))
+            <p class="mb-3">Manage the catalog and customers for this merchant.</p>
+            <a class="btn btn-primary" href="{{ route('merchants.plans.index', $tenant->merchantId) }}">View plans</a>
+            <a class="btn btn-outline-secondary" href="{{ route('merchants.customers.index', $tenant->merchantId) }}">View customers</a>
+        @elseif(auth()->user()->role === \App\Enums\UserRole::MerchantAdmin)
+            <p class="mb-3">Open your merchant workspace to manage plans and customers.</p>
+            <a class="btn btn-primary" href="{{ route('merchants.workspace', auth()->user()->merchant_id) }}">Merchant workspace</a>
+        @else
+            <p class="mb-3">Choose a merchant to manage its workspace, plans, and customers.</p>
+            <a class="btn btn-primary" href="{{ route('merchants.index') }}">View merchants</a>
+        @endif
     </section>
 @endsection

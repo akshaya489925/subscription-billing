@@ -67,8 +67,8 @@ Expired, revoked and unknown credentials receive HTTP 401. A valid token with in
 | `orchard-admin@example.test` | Orchard Systems |
 | `harbor-admin@example.test` | Harbor Labs |
 
-Use the **Merchant workspace** link as either merchant administrator. For a Super Admin demo, open `/merchants/{merchant}/workspace` with the numeric ID of either demo merchant from your local database. Sign in as the other merchant and use the same URL to verify that the server denies access.
+Use the **Merchant workspace** link as either Merchant Admin. As a Super Admin, open **Merchants** and select a demo merchant to view its plans or customers. Sign in as the other Merchant Admin and use that tenant URL to verify that the server denies access.
 
 ## Operational assumptions
 
-Public registration, recovery, verification and MFA are outside this phase. Use HTTPS, secure session cookies and debug disabled for a hosted environment. Account and merchant lifecycle changes should remain restricted to trusted operators until the corresponding admin workflows exist. The tests use isolated SQLite databases and real Sanctum bearer authentication without publishing any business API route.
+Public registration, recovery, verification and MFA are outside this phase. Use HTTPS, secure session cookies and debug disabled for a hosted environment. A Super Admin manages the merchant lifecycle. User account lifecycle changes still require trusted administrative code. The tests use isolated SQLite databases and real Sanctum bearer authentication without publishing any business API route.

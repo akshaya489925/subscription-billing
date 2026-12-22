@@ -9,6 +9,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -30,6 +31,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'abilities' => CheckAbilities::class,
         ]);
         $middleware->group('merchant-api', ['auth:sanctum', 'user.active', 'token.merchant', 'tenant']);
+
+        // Authorize the merchant before binding any of its child records.
+        foreach ([EnsureActiveUser::class, EnsureUserRole::class, RequireMerchantToken::class, ResolveMerchantContext::class] as $check) {
+            $middleware->prependToPriorityList(SubstituteBindings::class, $check);
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

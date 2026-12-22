@@ -660,3 +660,62 @@ Provide:
 10. Recommended next development phase.
 
 Implement the authentication, authorization, and multi-tenant isolation foundation now.
+
+## Prompt 005
+
+Implement Merchant, Plan, and Customer management modules.
+
+
+
+Requirements:
+
+
+
+**Merchant Management**
+
+- List, create, view, edit, and activate/deactivate merchants.
+- Only Super Admin can manage merchants.
+- Merchant Admin can access only their assigned merchant.
+
+**Plan Management**
+
+- List, create, view, edit, and activate/deactivate plans.
+- Manage plan name, base price, billing cycle (monthly/yearly), included usage units, and overage rate per unit.
+- Enforce unique plan names within each merchant.
+- Prevent plan pricing updates from affecting historical subscription pricing snapshots.
+
+**Customer Management**
+
+- List, create, view, edit, and activate/deactivate customers.
+- Enforce unique customer email addresses within each merchant.
+- Prevent cross-tenant data access.
+
+**Common Requirements**
+
+- Create a reusable Bootstrap 5 admin layout with sidebar, header, and content area.
+- Include Dashboard, Merchants, Plans, Customers, Subscriptions, Usage Events, and Invoices in the sidebar. Show only authorized and implemented routes as active links.
+- Implement search, status filters, and server-side pagination.
+- Use Laravel Form Requests for validation.
+- Use authorization policies and tenant-scoped queries.
+- Display meaningful success and error messages.
+- Preserve historical billing records by using deactivation instead of permanent deletion.
+- Use database transactions where necessary.
+- Follow Laravel conventions, maintain thin controllers, and avoid unnecessary packages.
+
+Add feature tests for CRUD operations, validation, authorization, and tenant isolation.
+
+
+
+Run Laravel Pint and automated tests. Report actual results, modified files, and any unresolved issues.
+
+
+
+Append this exact prompt to prompts/prompt-log.md without modifying previous entries.
+
+
+
+Do not implement subscription management, usage aggregation, or billing calculations in this phase.
+
+
+
+Do not commit or push changes automatically.

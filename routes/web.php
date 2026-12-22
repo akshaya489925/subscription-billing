@@ -2,6 +2,9 @@
 
 use App\Enums\UserRole;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\Management\CustomerController;
+use App\Http\Controllers\Management\MerchantController;
+use App\Http\Controllers\Management\PlanController;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -26,10 +29,26 @@ Route::middleware('auth')->group(function (): void {
         Route::view('/admin', 'workspace', ['title' => 'Super Admin'])
             ->middleware('role:'.UserRole::SuperAdmin->value)->name('admin.home');
 
-        Route::get('/merchants/{merchant}/workspace', function (Request $request): View {
-            $tenant = TenantContext::fromRequest($request);
+        Route::middleware('role:'.UserRole::SuperAdmin->value)->group(function (): void {
+            Route::resource('merchants', MerchantController::class)->except(['show', 'destroy']);
+            Route::patch('merchants/{merchant}/status', [MerchantController::class, 'changeStatus'])
+                ->name('merchants.status');
+        });
 
-            return view('workspace', ['title' => $tenant->merchantName, 'tenant' => $tenant]);
-        })->whereNumber('merchant')->middleware('tenant')->name('merchants.workspace');
+        Route::get('merchants/{merchant}', [MerchantController::class, 'show'])->name('merchants.show');
+
+        Route::prefix('merchants/{merchant}')->name('merchants.')->scopeBindings()
+            ->middleware('tenant')->group(function (): void {
+                Route::get('workspace', function (Request $request): View {
+                    $tenant = TenantContext::fromRequest($request);
+
+                    return view('workspace', ['title' => $tenant->merchantName, 'tenant' => $tenant]);
+                })->whereNumber('merchant')->name('workspace');
+
+                Route::resource('plans', PlanController::class)->except('destroy');
+                Route::patch('plans/{plan}/status', [PlanController::class, 'changeStatus'])->name('plans.status');
+                Route::resource('customers', CustomerController::class)->except('destroy');
+                Route::patch('customers/{customer}/status', [CustomerController::class, 'changeStatus'])->name('customers.status');
+            });
     });
 });

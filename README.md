@@ -1,6 +1,8 @@
 # Subscription Billing and Usage Metering
 
-The Laravel application has a merchant-scoped billing schema, session sign-in, and a Sanctum bearer-token foundation. The current dashboard and workspace pages verify access. Usage ingestion and dashboard analytics are future work.
+The Laravel application has a merchant-scoped billing schema, session sign-in, and a Sanctum bearer-token foundation. Its admin workspace supports merchant, plan, and customer management. Usage ingestion and dashboard analytics are future work.
+
+After signing in at `/login`, a Super Admin can open **Merchants** and select a merchant to manage its plans and customers. A Merchant Admin can view their merchant and manage its plans and customers directly from the sidebar. Deactivation preserves existing records and plan edits preserve previously captured subscription prices.
 
 - [Authentication and tenancy](docs/authentication-and-tenancy.md) covers local demo accounts, routes, policy checks, and token commands.
 - [Billing database design](docs/database-design.md) covers the schema, indexes, and billing assumptions.
