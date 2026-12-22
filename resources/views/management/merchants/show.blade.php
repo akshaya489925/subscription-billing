@@ -11,6 +11,7 @@
     @if($merchant->status)
         <a href="{{ route('merchants.plans.index', $merchant) }}" class="btn btn-primary">View plans</a>
         <a href="{{ route('merchants.customers.index', $merchant) }}" class="btn btn-outline-secondary">View customers</a>
+        <a href="{{ route('merchants.subscriptions.index', $merchant) }}" class="btn btn-outline-secondary">View subscriptions</a>
     @endif
     @can('update', $merchant)
         <a href="{{ route('merchants.edit', $merchant) }}" class="btn btn-outline-primary">Edit merchant</a>

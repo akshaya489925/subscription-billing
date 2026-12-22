@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\PlanChangeStatus;
 use App\Enums\SubscriptionStatus;
 use App\Models\Concerns\BelongsToMerchant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Subscription extends Model
 {
@@ -53,6 +55,21 @@ class Subscription extends Model
     public function periods(): HasMany
     {
         return $this->hasMany(SubscriptionPeriod::class);
+    }
+
+    public function latestPeriod(): HasOne
+    {
+        return $this->hasOne(SubscriptionPeriod::class)->latestOfMany('effective_from');
+    }
+
+    public function scheduledPlanChanges(): HasMany
+    {
+        return $this->hasMany(SubscriptionPlanChange::class);
+    }
+
+    public function pendingPlanChange(): HasOne
+    {
+        return $this->hasOne(SubscriptionPlanChange::class)->where('status', PlanChangeStatus::Scheduled->value);
     }
 
     public function usageEvents(): HasMany

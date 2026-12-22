@@ -21,6 +21,8 @@ class SubscriptionPeriod extends Model
         'included_units',
         'overage_rate',
         'billing_cycle',
+        'cycle_start_at',
+        'cycle_end_at',
         'effective_from',
         'effective_to',
     ];
@@ -50,6 +52,8 @@ class SubscriptionPeriod extends Model
             'included_units' => 'integer',
             'overage_rate' => 'decimal:6',
             'billing_cycle' => BillingCycle::class,
+            'cycle_start_at' => 'immutable_datetime',
+            'cycle_end_at' => 'immutable_datetime',
             'effective_from' => 'immutable_datetime',
             'effective_to' => 'immutable_datetime',
         ];

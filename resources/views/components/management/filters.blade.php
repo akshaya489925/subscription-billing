@@ -1,4 +1,4 @@
-@props(['action', 'filters', 'placeholder' => 'Search by name'])
+@props(['action', 'filters', 'placeholder' => 'Search by name', 'statuses' => ['active' => 'Active', 'inactive' => 'Inactive']])
 
 <form method="get" action="{{ $action }}" class="row g-3 align-items-end p-3 p-md-4">
     <div class="col-12 col-sm-5">
@@ -10,8 +10,9 @@
         <label class="form-label" for="status">Status</label>
         <select class="form-select" id="status" name="status">
             <option value="">All statuses</option>
-            <option value="active" @selected(($filters['status'] ?? null) === 'active')>Active</option>
-            <option value="inactive" @selected(($filters['status'] ?? null) === 'inactive')>Inactive</option>
+            @foreach($statuses as $value => $label)
+                <option value="{{ $value }}" @selected(($filters['status'] ?? null) === $value)>{{ $label }}</option>
+            @endforeach
         </select>
     </div>
     <div class="col-auto d-flex gap-2">

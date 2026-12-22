@@ -2,4 +2,24 @@
 
 namespace App\Policies;
 
-final class SubscriptionPolicy extends MerchantResourcePolicy {}
+use App\Models\Merchant;
+use App\Models\Subscription;
+use App\Models\User;
+
+final class SubscriptionPolicy extends MerchantResourcePolicy
+{
+    public function create(User $user, Merchant $merchant): bool
+    {
+        return $this->viewAny($user, $merchant);
+    }
+
+    public function changePlan(User $user, Subscription $subscription, Merchant $merchant): bool
+    {
+        return $this->view($user, $subscription, $merchant);
+    }
+
+    public function cancel(User $user, Subscription $subscription, Merchant $merchant): bool
+    {
+        return $this->view($user, $subscription, $merchant);
+    }
+}

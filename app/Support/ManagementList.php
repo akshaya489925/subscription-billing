@@ -12,14 +12,7 @@ final class ManagementList
     {
         $search = $filters['q'] ?? null;
         if ($search !== null) {
-            $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $grammar = $query->getQuery()->getGrammar();
-
-            $query->where(function (Builder $nested) use ($searchColumns, $pattern, $grammar): void {
-                foreach ($searchColumns as $column) {
-                    $nested->orWhereRaw("LOWER({$grammar->wrap($column)}) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
-                }
-            });
+            self::search($query, $search, $searchColumns);
         }
 
         $status = $filters['status'] ?? null;
@@ -31,5 +24,18 @@ final class ManagementList
             'q' => $search,
             'status' => $status,
         ], fn ($value): bool => $value !== null));
+    }
+
+    /** @param list<string> $columns */
+    public static function search(Builder $query, string $search, array $columns): void
+    {
+        $pattern = '%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+        $grammar = $query->getQuery()->getGrammar();
+
+        $query->where(function (Builder $nested) use ($columns, $pattern, $grammar): void {
+            foreach ($columns as $column) {
+                $nested->orWhereRaw("LOWER({$grammar->wrap($column)}) LIKE LOWER(?) ESCAPE '!'", [$pattern]);
+            }
+        });
     }
 }

@@ -719,3 +719,83 @@ Do not implement subscription management, usage aggregation, or billing calculat
 
 
 Do not commit or push changes automatically.
+
+## Prompt 006
+
+Implement Subscription Management with mid-cycle plan change support.
+
+
+
+**Subscription Management**
+
+- List, create, view, and cancel subscriptions.
+- Allow merchants to select a customer and an active subscription plan.
+- Support monthly and yearly billing cycles.
+- Calculate billing cycle start and end dates.
+- Support subscriptions starting in the middle of a billing cycle.
+- Allow only one active subscription per customer.
+- Prevent subscriptions involving inactive or cross-tenant customers and plans.
+
+**Plan Upgrade and Downgrade**
+
+- Allow customers to change plans during an active billing cycle.
+- Apply same-frequency plan changes immediately without resetting the billing cycle.
+- Schedule billing frequency changes for the next cycle boundary.
+- Close the previous subscription period and create a new period.
+- Maintain historical pricing snapshots, including base price, included units, overage rate, and effective dates.
+- Support multiple plan changes within a billing cycle.
+- Prevent overlapping subscription periods.
+- Ensure subsequent plan price changes do not modify historical pricing snapshots.
+
+**Business Rules**
+
+- Use UTC timestamps and half-open billing intervals.
+- Follow the billing assumptions documented in the previous phase.
+- Preserve subscription and plan change history.
+- Use database transactions and row-level locking to prevent concurrent duplicate subscriptions and conflicting plan changes.
+- Define cancellation behavior clearly and document any assumptions.
+- Preserve historical usage and billing records.
+
+**Frontend**
+
+- Implement subscription listing with search, status filters, and pagination.
+- Create subscription form with customer and plan selection.
+- Display active plan, subscription status, and billing cycle dates.
+- Provide upgrade/downgrade functionality with confirmation.
+- Display subscription details and plan change history.
+- Reuse the existing Bootstrap admin layout.
+
+**Code Quality and Security**
+
+- Use Form Requests, authorization policies, and tenant-scoped queries.
+- Implement subscription business logic in a dedicated SubscriptionService.
+- Keep controllers thin and follow Laravel best practices.
+- Avoid unnecessary dependencies and overengineering.
+
+**Testing**\
+Add automated tests covering:
+
+- Monthly and yearly subscription creation.
+- Mid-cycle subscription creation.
+- Duplicate active subscription prevention.
+- Plan upgrades and downgrades.
+- Multiple plan changes within a cycle.
+- Historical pricing snapshot preservation.
+- Subscription period boundaries and overlap prevention.
+- Billing frequency changes.
+- Cancellation.
+- Cross-tenant access prevention.
+
+Run Laravel Pint, pending migrations if required, and automated tests. Report actual results, modified files, assumptions, and unresolved issues.
+
+
+
+Append this exact prompt to prompts/prompt-log.md without modifying previous entries.
+
+
+
+Do not implement usage ingestion, usage aggregation, proration calculations, or invoice generation in this phase.
+
+
+
+Do not commit or push changes automatically.

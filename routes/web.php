@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Management\CustomerController;
 use App\Http\Controllers\Management\MerchantController;
 use App\Http\Controllers\Management\PlanController;
+use App\Http\Controllers\Management\SubscriptionController;
 use App\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -49,6 +50,13 @@ Route::middleware('auth')->group(function (): void {
                 Route::patch('plans/{plan}/status', [PlanController::class, 'changeStatus'])->name('plans.status');
                 Route::resource('customers', CustomerController::class)->except('destroy');
                 Route::patch('customers/{customer}/status', [CustomerController::class, 'changeStatus'])->name('customers.status');
+                Route::resource('subscriptions', SubscriptionController::class)->only(['index', 'create', 'store', 'show']);
+                Route::get('subscriptions/{subscription}/change-plan', [SubscriptionController::class, 'editPlan'])
+                    ->name('subscriptions.plan.edit');
+                Route::patch('subscriptions/{subscription}/change-plan', [SubscriptionController::class, 'updatePlan'])
+                    ->name('subscriptions.plan.update');
+                Route::patch('subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])
+                    ->name('subscriptions.cancel');
             });
     });
 });
