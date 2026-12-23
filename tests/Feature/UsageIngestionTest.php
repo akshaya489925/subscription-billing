@@ -9,6 +9,7 @@ use App\Services\SubscriptionService;
 use App\Tenancy\MerchantTokens;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Laravel\Sanctum\NewAccessToken;
@@ -199,6 +200,23 @@ class UsageIngestionTest extends AuthDatabaseTestCase
         $this->send($payload)->assertCreated();
         $this->freezeAt('2026-06-21T09:00:00Z');
         $this->send($payload)->assertOk()->assertJsonPath('duplicate', true);
+    }
+
+    public function test_a_request_that_waits_for_a_customer_lock_cannot_extend_its_grace_window(): void
+    {
+        $this->freezeAt('2026-06-20T09:00:00Z');
+        $advanced = false;
+        DB::connection()->beforeExecuting(function (string $sql) use (&$advanced): void {
+            if (! $advanced && str_starts_with($sql, 'select "id" from "customers"')) {
+                $advanced = true;
+                Date::setTestNow(CarbonImmutable::parse('2026-06-20T09:00:00.000001Z'));
+            }
+        });
+
+        $this->send($this->payload(['occurred_at' => '2026-06-17T09:00:00Z']))
+            ->assertUnprocessable()->assertJsonValidationErrors('occurred_at');
+        $this->assertTrue($advanced);
+        $this->assertDatabaseCount('usage_events', 0);
     }
 
     public function test_finalized_cycles_reject_new_events_but_not_identical_replays(): void

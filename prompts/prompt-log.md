@@ -987,3 +987,99 @@ Do not implement billing calculations, invoice generation, or dashboard analytic
 
 
 Do not commit or push changes automatically.
+
+## Prompt 009
+
+Implement a dedicated BillingCalculationService for accurate subscription billing.
+
+
+
+**Billing Calculation**
+
+- Calculate subscription base charges for monthly and yearly billing cycles.
+- Calculate total usage from daily usage summaries.
+- Calculate included usage allowance, excess usage units, and overage charges.
+- Calculate the final billing amount.
+- Use historical subscription period pricing snapshots instead of current plan prices.
+
+**Proration**
+
+- Support subscriptions starting in the middle of a billing cycle.
+- Prorate the base price and included usage allowance based on the active subscription duration.
+- Use the actual billing cycle duration, including different month lengths and leap years.
+- Follow UTC timestamps and half-open billing intervals.
+- Handle partial-day subscription periods consistently.
+
+**Mid-Cycle Plan Changes**
+
+- Calculate charges separately for each subscription plan period.
+- Apply the applicable historical base price, included allowance, and overage rate to each period.
+- Support multiple upgrades and downgrades within the same billing cycle.
+- Ensure usage is attributed to the correct subscription period.
+- Prevent overlapping periods, duplicate charges, and incorrect allowance calculations.
+- Follow the previously documented billing frequency change and cancellation rules.
+
+**Calculation Accuracy**
+
+- Use decimal-safe arithmetic without PHP floating-point calculations for monetary values.
+- Define a consistent rounding policy for prorated allowances, overage units, and monetary amounts.
+- Ensure invoice line totals reconcile with the final billing total.
+- Never generate negative charges.
+- Ensure incomplete or stale usage summaries cannot silently produce incorrect final billing calculations.
+- Keep the calculation service deterministic and free from invoice persistence side effects.
+
+**Billing Breakdown**\
+Return a structured billing result containing:
+
+- Merchant, customer, and subscription identifiers.
+- Billing cycle start and end dates.
+- Individual subscription period breakdowns.
+- Original and prorated base price.
+- Original and prorated included usage allowance.
+- Actual usage units.
+- Overage units and rate.
+- Overage amount.
+- Total base amount.
+- Total overage amount.
+- Final billing amount.
+
+**Automated Tests**\
+Add unit and integration tests covering:
+
+- Full-cycle subscription without overage.
+- Usage below, equal to, and above the included allowance.
+- Zero usage and zero included allowance.
+- Mid-cycle subscription proration.
+- Monthly and yearly billing.
+- February, leap years, and different month lengths.
+- Mid-cycle upgrades and downgrades.
+- Multiple plan changes within a cycle.
+- Plan changes occurring on the same day.
+- Historical pricing preservation.
+- Partial-day billing periods.
+- Subscription cancellation.
+- Decimal precision and rounding.
+- Missing or incomplete aggregation data.
+- Tenant isolation.
+
+Document billing formulas, rounding rules, assumptions, and worked calculation examples in docs/billing-calculation.md.
+
+
+
+Follow Laravel best practices, reuse existing models and services, and avoid unnecessary packages or overengineering.
+
+
+
+Run Laravel Pint and automated tests. Report actual calculation examples, test results, modified files, assumptions, and unresolved issues.
+
+
+
+Append this exact prompt to prompts/prompt-log.md without modifying previous entries.
+
+
+
+Do not implement invoice persistence, invoice generation jobs, payment gateways, or dashboard analytics in this phase.
+
+
+
+Do not commit or push changes automatically.

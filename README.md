@@ -9,6 +9,7 @@ After signing in at `/login`, a Super Admin can open **Merchants** and select a 
 - [Subscription management](docs/subscription-management.md) covers UTC cycles, plan changes, cancellation, and how to run rollover.
 - [Usage ingestion API](docs/usage-api.md) covers authentication, the request format, idempotency, late arrivals, and rate limits.
 - [Daily usage aggregation](docs/usage-aggregation.md) covers the worker, scheduler, manual reprocessing, and summary consistency.
+- [Billing calculation](docs/billing-calculation.md) covers historical rates, proration, rounding, and usage readiness.
 
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 

@@ -26,14 +26,7 @@ final class UsageIngestionService
             return $this->replay($existing, $customerId, $units, $timestamp);
         }
 
-        $now = Date::now('UTC')->toImmutable();
-        if ($occurredAt->gt($now)) {
-            $this->rejectTimestamp('The occurrence timestamp cannot be in the future.');
-        }
-
-        if ($occurredAt->lt($now->subHours(config('usage.late_window_hours')))) {
-            $this->rejectTimestamp('The occurrence timestamp is outside the accepted late-arrival window.');
-        }
+        $this->requireEligibleTimestamp($occurredAt);
 
         try {
             $event = DB::transaction(function () use ($merchantId, $eventId, $customerId, $units, $occurredAt, $timestamp): UsageEvent {
@@ -41,6 +34,8 @@ final class UsageIngestionService
                 $customer = Customer::forMerchant($merchantId)->where('status', true)
                     ->sharedLock()->find($customerId, ['id']);
                 abort_if($customer === null, 403, 'The customer is unavailable to this merchant.');
+                // Time spent waiting for the customer lock cannot extend the acceptance window.
+                $this->requireEligibleTimestamp($occurredAt);
 
                 $period = $this->resolvePeriod($merchantId, $customerId, $timestamp);
                 $finalized = DB::table('invoices')->where('subscription_id', $period->subscription_id)
@@ -125,5 +120,17 @@ final class UsageIngestionService
     private function rejectTimestamp(string $message): never
     {
         throw ValidationException::withMessages(['occurred_at' => $message]);
+    }
+
+    private function requireEligibleTimestamp(CarbonImmutable $occurredAt): void
+    {
+        $now = Date::now('UTC')->toImmutable();
+        if ($occurredAt->gt($now)) {
+            $this->rejectTimestamp('The occurrence timestamp cannot be in the future.');
+        }
+
+        if ($occurredAt->lt($now->subHours(config('usage.late_window_hours')))) {
+            $this->rejectTimestamp('The occurrence timestamp is outside the accepted late-arrival window.');
+        }
     }
 }
