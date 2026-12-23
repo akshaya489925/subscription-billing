@@ -15,16 +15,34 @@ use Carbon\CarbonImmutable;
 use DomainException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AuthDatabaseTestCase;
 
 class BillingCalculationTest extends AuthDatabaseTestCase
 {
-    public function test_full_month_uses_verified_usage_and_historical_price_without_side_effects(): void
+    public static function fullMonthUsage(): array
     {
+        return [
+            'zero usage' => [0, '0.00', '100.00'],
+            'below allowance' => [99, '0.00', '100.00'],
+            'equal to allowance' => [100, '0.00', '100.00'],
+            'above allowance' => [101, '0.10', '100.10'],
+        ];
+    }
+
+    #[DataProvider('fullMonthUsage')]
+    public function test_full_month_uses_verified_usage_and_historical_price_without_side_effects(
+        int $units,
+        string $overage,
+        string $total,
+    ): void {
         $subscription = $this->subscription('2026-06-01T00:00:00Z');
-        $this->usage($subscription, 'below-allowance', 99, '2026-06-15T11:00:00Z');
-        $this->aggregate($subscription, '2026-06-15');
-        $subscription->plan->update(['base_price' => '900.00', 'included_units' => 1]);
+        $hasUsage = $units > 0;
+        if ($hasUsage) {
+            $this->usage($subscription, 'mid-month-usage', $units, '2026-06-15T11:00:00Z');
+            $this->aggregate($subscription, '2026-06-15');
+        }
+        $subscription->plan->update(['base_price' => '900.00', 'included_units' => 1, 'overage_rate' => '9.000000']);
         $this->at('2026-07-04T00:00:00Z');
 
         $result = $this->bill($subscription, '2026-06-01', '2026-07-01');
@@ -33,12 +51,14 @@ class BillingCalculationTest extends AuthDatabaseTestCase
         $this->assertSame($subscription->customer_id, $result['customer_id']);
         $this->assertSame($subscription->id, $result['subscription_id']);
         $this->assertSame('INR', $result['currency']);
-        $this->assertSame('99', $result['total_usage_units']);
+        $this->assertSame((string) $units, $result['total_usage_units']);
         $this->assertSame('100.00', $result['periods'][0]['original_base_price']);
         $this->assertSame('100.000000', $result['periods'][0]['prorated_included_units']);
-        $this->assertSame('100.00', $result['total_amount']);
+        $this->assertSame('100.00', $result['total_base_amount']);
+        $this->assertSame($overage, $result['total_overage_amount']);
+        $this->assertSame($total, $result['total_amount']);
         $this->assertSame($result, $this->bill($subscription, '2026-06-01', '2026-07-01'));
-        $this->assertDatabaseCount('daily_usage_summaries', 1);
+        $this->assertDatabaseCount('daily_usage_summaries', (int) $hasUsage);
         $this->assertDatabaseCount('invoices', 0);
         $this->assertDatabaseCount('invoice_items', 0);
     }

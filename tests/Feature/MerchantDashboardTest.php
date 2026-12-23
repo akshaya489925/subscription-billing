@@ -119,17 +119,22 @@ class MerchantDashboardTest extends AuthDatabaseTestCase
 
     public function test_empty_dashboard_does_not_include_other_merchants_and_access_is_scoped(): void
     {
-        $this->at('2026-04-01');
+        $this->at('2026-03-01');
         $merchant = Merchant::factory()->create();
         $other = Merchant::factory()->create();
-        $subscription = $this->subscribe($other, $this->plan($other));
-        $this->record($subscription->periods()->sole(), '2026-04-02', 1000);
+        $subscription = $this->subscribe($other, $this->plan($other, cycle: 'yearly'));
+        $period = $subscription->periods()->sole();
+        $this->record($period, '2026-03-02', 3000);
+        $this->record($period, '2026-04-02', 1000);
         $this->at('2026-04-10');
         $this->getJson(route('merchants.dashboard', $merchant))->assertUnauthorized();
         $this->actingAs(User::factory()->merchantAdmin($merchant)->create())
             ->getJson(route('merchants.dashboard', $merchant))->assertOk()
             ->assertJsonPath('top_customers', [])
             ->assertJsonPath('churn_risk', [])
+            ->assertJsonPath('current_cycle_usage.total_units', '0')
+            ->assertJsonPath('active_plans', [])
+            ->assertJsonPath('daily_usage_trend.22.total_units', '0')
             ->assertJsonPath('projected_overage_revenue.amount', '0.00');
         $this->getJson(route('merchants.dashboard', $other))->assertForbidden();
         $this->get(route('merchants.workspace', $other))->assertForbidden();
@@ -141,7 +146,9 @@ class MerchantDashboardTest extends AuthDatabaseTestCase
             ->assertDontSeeText('1,000');
         $this->actingAs(User::factory()->superAdmin()->create())
             ->getJson(route('merchants.dashboard', $other))->assertOk()
-            ->assertJsonPath('top_customers.0.total_usage', '1000');
+            ->assertJsonPath('top_customers.0.total_usage', '1000')
+            ->assertJsonPath('churn_risk.0.customer_id', $subscription->customer_id)
+            ->assertJsonPath('daily_usage_trend.22', ['date' => '2026-04-02', 'total_units' => '1000']);
         $this->get(route('merchants.workspace', $other))->assertOk()->assertSeeText('1,000');
     }
 

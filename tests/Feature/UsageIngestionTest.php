@@ -6,6 +6,7 @@ use App\Enums\InvoiceStatus;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Services\SubscriptionService;
+use App\Services\UsageAggregationService;
 use App\Tenancy\MerchantTokens;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
@@ -73,6 +74,12 @@ class UsageIngestionTest extends AuthDatabaseTestCase
         $this->send($this->payload(['units' => '2', 'occurred_at' => '2026-06-18T14:20:00.100000+02:00']))
             ->assertOk()->assertExactJson(['data' => $created->json('data'), 'duplicate' => true]);
         $this->assertDatabaseCount('usage_events', 1);
+        $this->freezeAt('2026-06-19T00:00:00Z');
+        app(UsageAggregationService::class)->aggregate($this->subscription->merchant_id, '2026-06-18');
+
+        $summary = $this->subscription->dailyUsageSummaries()->sole();
+        $this->assertSame(2, $summary->total_units);
+        $this->assertSame(1, $summary->event_count);
     }
 
     public function test_same_key_with_changed_payload_returns_conflict_and_keeps_original_event(): void

@@ -52,6 +52,9 @@ class PlanManagementTest extends AuthDatabaseTestCase
         $period->merchant()->associate($merchant);
         $period->plan()->associate($plan);
         $period->save();
+        $merchant->customers()->create(['name' => 'New Customer', 'email' => 'new@example.test']);
+        $createSubscription = route('merchants.subscriptions.create', $merchant);
+        $this->get($createSubscription)->assertOk()->assertSeeText('INR 499.95');
 
         $this->put(route('merchants.plans.update', [$merchant, $plan]), $this->details([
             'base_price' => '650.00',
@@ -65,6 +68,7 @@ class PlanManagementTest extends AuthDatabaseTestCase
         $this->assertSame(1000, $period->included_units);
         $this->assertSame(BillingCycle::Monthly, $period->billing_cycle);
         $this->assertSame('0.015678', $period->overage_rate);
+        $this->get($createSubscription)->assertOk()->assertSeeText('INR 650.00')->assertDontSeeText('INR 499.95');
 
         $this->patch(route('merchants.plans.status', [$merchant, $plan]), ['active' => '0'])
             ->assertSessionHas('success', 'Plan deactivated.');

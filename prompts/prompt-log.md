@@ -1305,3 +1305,91 @@ Append this exact prompt to prompts/prompt-log.md without modifying previous ent
 
 
 Do not commit or push changes automatically.
+
+
+Review this Laravel application and automated test suite against the assignment requirements.
+
+
+
+Ensure comprehensive automated test coverage for the following scenarios.
+
+
+
+**Usage Ingestion**
+
+- Successful usage event creation.
+- Duplicate requests do not double-count usage.
+- Rate-limit enforcement.
+
+**Daily Usage Aggregation**
+
+- Correct daily usage totals.
+- Multiple customers and merchants.
+- Aggregation across multiple chunks.
+- Repeated job execution without duplicate totals.
+- Empty usage datasets.
+- Multiple subscription periods within the same day.
+
+**Billing Calculation**
+
+- Full-cycle subscription billing.
+- Zero usage.
+- Usage below, equal to, and above the included allowance.
+- Correct overage calculation.
+- Mid-cycle subscription proration.
+- Different billing cycle durations.
+- Mid-cycle plan upgrades and downgrades.
+- Multiple plan changes within a billing cycle.
+- Historical pricing consistency.
+- Decimal precision and rounding.
+
+**Invoice Generation**
+
+- Correct base charges, overage charges, and final invoice amount.
+- Duplicate invoice prevention during job retries.
+- Correct billing for mid-cycle subscriptions and plan changes.
+
+**Caching**
+
+- Plan and pricing cache retrieval.
+- Cache invalidation after plan updates.
+
+**Merchant Dashboard**
+
+- Top five customers by monthly usage.
+- Projected overage revenue.
+- Usage decline greater than 50% month-over-month.
+- Merchant-specific data isolation.
+
+Reuse existing tests and add only missing test scenarios. Fix any identified implementation bugs without changing documented billing assumptions unnecessarily.
+
+
+
+Use an isolated testing database. Do not modify or delete development database records.
+
+
+
+Run the complete automated test suite and Laravel Pint.
+
+
+
+Report:
+
+- Total tests and assertions.
+- Passed and failed tests.
+- Bugs identified and fixed.
+- Remaining issues or untested scenarios.
+
+Do not claim successful test results unless the tests were actually executed.
+
+
+
+Append this exact prompt to prompts/prompt-log.md without modifying previous entries.
+
+
+
+Do not introduce unrelated features or unnecessary packages.
+
+
+
+Do not commit or push changes automatically.

@@ -98,11 +98,17 @@ class UsageAggregationTest extends AuthDatabaseTestCase
 
         $this->at('2026-12-17T14:00:00Z');
         $this->event($subscription, 'one', 42);
-        $this->aggregate($subscription);
+        $this->at('2026-12-18T00:00:00Z');
+        AggregateDailyUsageJob::dispatch($subscription->merchant_id, self::DAY);
         $original = DailyUsageSummary::sole();
 
-        $this->at('2026-12-17T18:30:00Z');
-        $this->assertSame(0, $this->aggregate($subscription)['summaries_written']);
+        $this->at('2026-12-18T00:30:00Z');
+        AggregateDailyUsageJob::dispatch($subscription->merchant_id, self::DAY);
+        $this->assertDatabaseHas('usage_aggregation_scopes', [
+            'merchant_id' => $subscription->merchant_id,
+            'usage_date' => self::DAY,
+            'completed_at' => '2026-12-18 00:30:00.000000',
+        ]);
         $current = DailyUsageSummary::sole();
         $this->assertSame($original->id, $current->id);
         $this->assertEquals($original->updated_at, $current->updated_at);

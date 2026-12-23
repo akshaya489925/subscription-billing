@@ -191,8 +191,15 @@ class InvoiceServiceTest extends AuthDatabaseTestCase
 
         $this->travel(61)->seconds();
         $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])->assertSuccessful();
-        $this->assertNotNull($subscription->invoices()->sole()->finalized_at);
+        $invoice = $subscription->invoices()->sole();
+        $this->assertNotNull($invoice->finalized_at);
         $this->assertSame('2026-08-01', $subscription->refresh()->cycle_end_at->toDateString());
+
+        GenerateInvoiceJob::dispatch($subscription->merchant_id, $subscription->id);
+        $this->assertDatabaseCount('jobs', 1);
+        $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])->assertSuccessful();
+        $this->assertSame($invoice->id, $subscription->invoices()->sole()->id);
+        $this->assertSame(2, $subscription->periods()->count());
         $this->assertDatabaseCount('invoice_items', 1);
         $this->assertDatabaseCount('jobs', 0);
         $this->assertDatabaseCount('failed_jobs', 0);
