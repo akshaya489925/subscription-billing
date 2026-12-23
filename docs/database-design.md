@@ -2,7 +2,7 @@
 
 ## What this phase implements
 
-A single InnoDB database stores all merchants. Laravel identifies each tenant by `merchant_id`. The nine business tables enforce tenant ownership, unique usage requests, unique invoice cycles, and retention of referenced billing history. Eloquent supplies typed relationships, explicit `forMerchant($merchantId)` scopes on tenant-owned child tables, immutable datetime casts, and fixed-scale decimal strings. Jobs and HTTP handlers will supply the tenant explicitly.
+A single InnoDB database stores all merchants. Laravel identifies each tenant by `merchant_id`. The billing tables enforce tenant ownership, unique usage requests, unique invoice cycles, and retention of referenced billing history. Eloquent supplies typed relationships, explicit `forMerchant($merchantId)` scopes on tenant-owned child tables, immutable datetime casts, and fixed-scale decimal strings. Jobs and HTTP handlers supply the tenant explicitly.
 
 ```mermaid
 erDiagram
@@ -38,7 +38,7 @@ The catalog lives in `plans`. The current subscription points to its plan, while
 | Merchants, customers, plans | Unique merchant email, customer email per merchant and plan name per merchant. Plans index `(merchant_id, is_active)` for the active catalog. The explicit parent keys on merchant and ID support composite foreign keys. |
 | Subscriptions | `(merchant_id, status)` for tenant administration and `(status, cycle_end_at)` for due work. The active-customer key protects the active slot. |
 | Periods | `(subscription_id, effective_from, effective_to)` supports overlap checks and timestamp lookups. Unique start and open keys enforce separate write invariants. |
-| Usage events | `(merchant_id, event_id)` gives tenant-wide idempotency. `(merchant_id, usage_date, customer_id)` serves tenant-scoped date scans. `(subscription_period_id, usage_date)` serves a period's daily rollup. `(usage_date, id)` supports an all-tenant worker scanning one UTC day in ID order. The remaining two secondary indexes support composite foreign keys. |
+| Usage events | `(merchant_id, event_id)` gives tenant-wide idempotency. `(merchant_id, usage_date, customer_id)` serves tenant-scoped date scans. `(subscription_period_id, usage_date)` supports a period's daily lookup. `(usage_date, merchant_id, id)` supports covering dispatch counts and keyset scans for a tenant/day. The remaining two secondary indexes support composite foreign keys. |
 | Daily summaries | Unique `(subscription_period_id, usage_date)` supports absolute-total upserts and separates two plan segments sharing a day. The tenant/date/customer index serves dashboard date ranges. |
 | Invoices and items | Invoices have unique `(subscription_id, cycle_start_at, cycle_end_at)` and `(merchant_id, invoice_number)`. History indexes order tenant and tenant/customer invoices by generation time. Items have a unique invoice/period pair and indexes for their composite foreign keys. |
 
@@ -50,7 +50,7 @@ A future invoice job will create the header and its items in one transaction. On
 
 The number of raw rows alone does not predict throughput. Capacity depends on peak write rate, tenant skew, row and index sizes, storage latency, and what fits in the buffer pool. Use append-heavy inserts and compact bigint primary keys. Keep reporting on daily summaries and review the raw-table indexes against real access patterns. Composite foreign keys protect write integrity and add index maintenance, so measure their cost alongside latency, lock waits and buffer-pool hit rate. This phase includes no throughput benchmark.
 
-Future aggregation should use bounded `chunkById` batches over a stable day or period/date range. Selecting small ranges and grouping `SUM(units)` and `COUNT(*)` in SQL avoids hydrating the raw event set into reports. A chunk that splits a period/day cannot upsert its subtotal as a full daily total. Recompute the full bucket per touched key or sum all chunk results for that bucket before publishing its absolute total. Upsert those totals by period/date under a per-bucket lock or use a freshness check that prevents an older overlapping job from replacing a newer result. Retry the same work safely. Reconcile recent days for late arrivals and transactions whose IDs became visible after a scan passed them. Close an invoice only after its usage cutoff and reconciliation policy are satisfied.
+[Daily aggregation](usage-aggregation.md) scans a bounded merchant/day event range with `chunkById`, combines chunk subtotals in staging and publishes absolute totals in a single transaction. A database scope lock serializes writers, and recent closed dates are reconciled for late commits. Close an invoice only after its usage cutoff and reconciliation policy are satisfied.
 
 Future load testing should model large and small tenants, duplicate deliveries, late events and overlapping workers. Use `EXPLAIN` on actual date and period queries, and track ingest latency, summary lag, query time and index growth. Start with indexed hot data and move older finalized data to an auditable archive if retention costs warrant it. Archive in keyset batches, verify counts and totals before removing hot rows, and retain an idempotency ledger for the supported replay window.
 

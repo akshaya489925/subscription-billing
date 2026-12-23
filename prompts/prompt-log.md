@@ -894,3 +894,96 @@ Do not implement daily aggregation, billing calculations, or invoice generation 
 
 
 Do not commit or push changes automatically.
+
+## Prompt 008
+
+Implement scalable, queue-based daily usage aggregation.
+
+
+
+**Daily Usage Aggregation**
+
+- Aggregate raw usage events by merchant, customer, subscription, subscription period, and usage date.
+- Calculate total usage units and event count.
+- Store aggregated results in the daily_usage_summaries table.
+- Handle multiple subscription plan changes occurring on the same day.
+- Support aggregation for a specific merchant and date.
+
+**Queue and Chunk Processing**
+
+- Implement an AggregateDailyUsageJob and a dedicated UsageAggregationService.
+- Process large datasets using chunkById with a configurable default chunk size of 5,000 records.
+- Use efficient indexed queries and bulk upsert operations.
+- Avoid loading all usage events into memory.
+- Keep aggregation asynchronous and independent of the usage ingestion API.
+- Configure appropriate job retries, backoff, timeout, and failure handling.
+- Support the existing database queue driver and future Redis queue configuration.
+
+**Idempotency and Data Consistency**
+
+- Ensure rerunning the aggregation job does not double-count usage.
+- Recompute absolute totals and upsert summaries using existing unique constraints.
+- Correctly combine totals when the same aggregation group spans multiple chunks.
+- Prevent concurrent jobs from overwriting newer aggregation results with stale data.
+- Handle job failures and retries without publishing incomplete or incorrect totals.
+- Support late-arriving usage events according to the existing ingestion policy.
+- Preserve finalized billing records.
+- Ensure strict tenant isolation during aggregation.
+
+**Scheduler and Artisan Command**
+
+- Create an Artisan command to dispatch daily aggregation jobs.
+- Support optional merchant and date arguments for manual reprocessing.
+- Schedule automatic aggregation of the previous UTC day's usage.
+- Provide a mechanism to reprocess affected dates when eligible late-arriving events are received.
+- Prevent overlapping scheduled executions.
+- Follow Laravel 12 scheduling conventions.
+
+**Performance**
+
+- Design for 5 million or more usage-event records.
+- Review existing indexes and add only necessary indexes.
+- Avoid N+1 queries and unnecessary database writes.
+- Ensure memory consumption remains bounded during chunk processing.
+- Document how aggregation results will support billing and dashboard queries.
+
+**Testing**\
+Add automated tests covering:
+
+- Correct daily usage totals and event counts.
+- Multiple customers and merchants.
+- Multiple subscription periods on the same day.
+- Aggregation across multiple chunks.
+- Empty usage datasets.
+- Repeated aggregation without duplicate totals.
+- Failed job retries.
+- Concurrent aggregation protection.
+- Late-arriving usage events.
+- Tenant isolation.
+- UTC date boundaries.
+
+Document the aggregation architecture, queue configuration, scheduler setup, manual execution commands, retry strategy, and scalability considerations.
+
+
+
+Follow Laravel best practices and reuse existing services and models. Avoid unnecessary packages and overengineering.
+
+
+
+Run Laravel Pint, pending migrations if required, and automated tests. Report actual results, modified files, assumptions, and unresolved issues.
+
+
+
+Do not claim that 5 million records have been benchmarked unless an actual benchmark was performed.
+
+
+
+Append this exact prompt to prompts/prompt-log.md without modifying previous entries.
+
+
+
+Do not implement billing calculations, invoice generation, or dashboard analytics in this phase.
+
+
+
+Do not commit or push changes automatically.

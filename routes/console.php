@@ -9,3 +9,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('subscriptions:rollover')->everyMinute()->withoutOverlapping();
+Schedule::command('usage:aggregate')->dailyAt('00:10')->timezone('UTC')->onOneServer()->withoutOverlapping();
+Schedule::command('usage:aggregate --reconcile')->hourlyAt(40)->timezone('UTC')->onOneServer()->withoutOverlapping();

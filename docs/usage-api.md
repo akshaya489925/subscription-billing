@@ -81,7 +81,7 @@ Set `CACHE_LIMITER=redis` and configure the existing Redis cache connection for 
 
 ## Database and listing
 
-The request uses the indexed merchant/event lookup, a scoped customer lock, an indexed subscription and period lookup, an indexed invoice interval check, and a single event insert. It loads no related Eloquent graph. Usage rows are never updated or deleted through the endpoint. Daily aggregation, proration, and invoicing run outside this request.
+The request uses the indexed merchant/event lookup, a scoped customer lock, an indexed subscription and period lookup, an indexed invoice interval check, and a single event insert. It loads no related Eloquent graph. Usage rows are never updated or deleted through the endpoint. [Daily aggregation](usage-aggregation.md) runs on the queue and reconciles eligible late arrivals outside this request.
 
 Open **Usage Events** from an authorized merchant workspace. The default range is the last seven UTC dates, inclusive. Filters support customer ID or exact email and an exact event ID. The list fetches 25 rows at a time using cursor pagination and reads customer names only for that page. It uses the existing tenant/date/customer index, with the primary key as a stable final sort column. It avoids a total count and deep offsets. [Laravel cursor pagination](https://laravel.com/docs/12.x/pagination#cursor-pagination)
 
