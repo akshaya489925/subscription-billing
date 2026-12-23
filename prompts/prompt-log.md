@@ -1265,3 +1265,43 @@ Append this exact prompt to prompts/prompt-log.md without modifying previous ent
 
 
 Do not commit or push changes automatically.
+
+
+Implement the merchant dashboard UI based on the assignment's suggested wireframe.
+
+
+
+Display the following:
+
+- Current billing cycle usage.
+- Projected overage revenue for the current billing cycle.
+- Active subscription plan information.
+- Top 5 customers by usage this month.
+- Customers with more than 50% month-over-month usage decline (churn risk).
+- Last 30 days usage trend.
+- System status showing actual cache TTL, aggregation chunk size, and API rate-limit configuration.
+
+Requirements:
+
+- Reuse the existing dashboard API and analytics services.
+- Display actual database values instead of hardcoded sample data.
+- Use daily usage summaries for efficient reporting.
+- Ensure merchant-specific data isolation.
+- Handle empty datasets and error states.
+- Reuse the existing Bootstrap layout.
+- Keep the interface simple, clean, and responsive.
+- Avoid unnecessary packages, duplicate business logic, and unrelated features.
+
+Verify that dashboard values match the underlying usage and billing calculations.
+
+
+
+Run Laravel Pint and relevant automated tests. Report actual results and any unresolved issues.
+
+
+
+Append this exact prompt to prompts/prompt-log.md without modifying previous entries.
+
+
+
+Do not commit or push changes automatically.

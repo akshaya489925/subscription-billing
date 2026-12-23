@@ -9,10 +9,7 @@ use App\Http\Controllers\Management\MerchantController;
 use App\Http\Controllers\Management\PlanController;
 use App\Http\Controllers\Management\SubscriptionController;
 use App\Http\Controllers\Management\UsageEventController;
-use App\Tenancy\TenantContext;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Illuminate\View\View;
 
 Route::get('/', function () {
     return view('welcome');
@@ -27,7 +24,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
 
     Route::middleware('user.active')->group(function (): void {
-        Route::view('/dashboard', 'workspace', ['title' => 'Dashboard'])
+        Route::get('/dashboard', [DashboardController::class, 'show'])
             ->middleware('merchant.active')->name('dashboard');
 
         Route::view('/admin', 'workspace', ['title' => 'Super Admin'])
@@ -43,11 +40,7 @@ Route::middleware('auth')->group(function (): void {
 
         Route::prefix('merchants/{merchant}')->name('merchants.')->scopeBindings()
             ->middleware('tenant')->group(function (): void {
-                Route::get('workspace', function (Request $request): View {
-                    $tenant = TenantContext::fromRequest($request);
-
-                    return view('workspace', ['title' => $tenant->merchantName, 'tenant' => $tenant]);
-                })->whereNumber('merchant')->name('workspace');
+                Route::get('workspace', [DashboardController::class, 'show'])->whereNumber('merchant')->name('workspace');
 
                 Route::get('dashboard', DashboardController::class)->whereNumber('merchant')->name('dashboard');
                 Route::resource('plans', PlanController::class)->except('destroy');

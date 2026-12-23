@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\SubscriptionService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\Support\AuthDatabaseTestCase;
 
 class MerchantDashboardTest extends AuthDatabaseTestCase
@@ -58,9 +59,29 @@ class MerchantDashboardTest extends AuthDatabaseTestCase
         $premium->update(['overage_rate' => '9.000000']);
 
         $this->at('2026-04-11 12:00:00');
+        config([
+            'cache.plan_ttl' => 420,
+            'usage.aggregation_chunk_size' => 1234,
+            'usage.requests_per_minute' => 87,
+        ]);
         $this->actingAs(User::factory()->merchantAdmin($merchant)->create())
             ->getJson(route('merchants.dashboard', $merchant))->assertOk()
-            ->assertJsonPath('projected_overage_revenue', ['amount' => '30.50', 'currency' => 'INR']);
+            ->assertJsonPath('projected_overage_revenue', ['amount' => '30.50', 'currency' => 'INR'])
+            ->assertJsonPath('current_cycle_usage', ['total_units' => '80', 'included_units' => '159'])
+            ->assertJsonPath('active_plans.0.plan_name', 'Premium')
+            ->assertJsonCount(30, 'daily_usage_trend')
+            ->assertJsonPath('daily_usage_trend.0', ['date' => '2026-03-12', 'total_units' => '0'])
+            ->assertJsonPath('daily_usage_trend.28', ['date' => '2026-04-09', 'total_units' => '50'])
+            ->assertJsonPath('daily_usage_trend.29', ['date' => '2026-04-10', 'total_units' => '0']);
+
+        $this->get(route('merchants.workspace', $merchant))->assertOk()
+            ->assertSeeTextInOrder(['Current billing cycle usage', '80', 'units used', '159 prorated included units'])
+            ->assertSeeText('INR 30.50')
+            ->assertSeeText('Premium')
+            ->assertSeeText('420 seconds TTL')
+            ->assertSeeText('1,234 rows per batch')
+            ->assertSeeText('87 requests per minute per token')
+            ->assertSeeText('2026-03-12 to 2026-04-10 UTC');
     }
 
     public function test_churn_uses_matched_completed_days_and_a_strict_fifty_percent_boundary(): void
@@ -111,9 +132,29 @@ class MerchantDashboardTest extends AuthDatabaseTestCase
             ->assertJsonPath('churn_risk', [])
             ->assertJsonPath('projected_overage_revenue.amount', '0.00');
         $this->getJson(route('merchants.dashboard', $other))->assertForbidden();
+        $this->get(route('merchants.workspace', $other))->assertForbidden();
+        $this->get(route('dashboard'))->assertOk()
+            ->assertSeeText('No active subscriptions.')
+            ->assertSeeText('No usage recorded this month.')
+            ->assertSeeText('No usage recorded in the last 30 days.')
+            ->assertSeeText('No customers meet the churn threshold.')
+            ->assertDontSeeText('1,000');
         $this->actingAs(User::factory()->superAdmin()->create())
             ->getJson(route('merchants.dashboard', $other))->assertOk()
             ->assertJsonPath('top_customers.0.total_usage', '1000');
+        $this->get(route('merchants.workspace', $other))->assertOk()->assertSeeText('1,000');
+    }
+
+    public function test_workspace_shows_an_error_and_retry_link_when_analytics_fail(): void
+    {
+        $merchant = Merchant::factory()->create();
+        Schema::drop('daily_usage_summaries');
+
+        $this->actingAs(User::factory()->merchantAdmin($merchant)->create())
+            ->get(route('merchants.workspace', $merchant))->assertServiceUnavailable()
+            ->assertSeeText('Dashboard data is temporarily unavailable.')
+            ->assertSeeText('Try again')
+            ->assertDontSeeText('Projected overage revenue');
     }
 
     public function test_churn_comparison_caps_the_window_at_the_shorter_month(): void

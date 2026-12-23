@@ -95,6 +95,32 @@ a.admin-link:hover, .admin-link.is-current {
     background: #fff;
     padding: .75rem;
 }
+.dashboard-metric {
+    border-inline-start-width: .25rem;
+    background: #f9fbfe;
+}
+.dashboard-metric-usage { border-inline-start-color: #2356aa; }
+.dashboard-metric-revenue { border-inline-start-color: #b45d0a; }
+.dashboard-metric-plans { border-inline-start-color: #18754a; }
+.dashboard-churn {
+    background: #fff8f7;
+    border-color: #efc9c4;
+}
+.dashboard-system {
+    background: #eff7ff;
+    border-color: #c6def4;
+}
+.dashboard-trend {
+    height: 10rem;
+    gap: clamp(1px, .45vw, 5px);
+    border-bottom: 1px solid #bccbdd;
+    background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), #e7eef7 calc(25% - 1px) 25%);
+}
+.dashboard-trend-bar {
+    flex: 1 1 0;
+    background: #2a65ba;
+    border-radius: .2rem .2rem 0 0;
+}
 @media (max-width: 767.98px) {
     .admin-shell {
         grid-template-columns: minmax(0, 1fr);

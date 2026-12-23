@@ -9,7 +9,8 @@
         <a href="{{ route('merchants.index') }}" class="btn btn-outline-secondary">Back to merchants</a>
     @endcan
     @if($merchant->status)
-        <a href="{{ route('merchants.plans.index', $merchant) }}" class="btn btn-primary">View plans</a>
+        <a href="{{ route('merchants.workspace', $merchant) }}" class="btn btn-primary">View dashboard</a>
+        <a href="{{ route('merchants.plans.index', $merchant) }}" class="btn btn-outline-secondary">View plans</a>
         <a href="{{ route('merchants.customers.index', $merchant) }}" class="btn btn-outline-secondary">View customers</a>
         <a href="{{ route('merchants.subscriptions.index', $merchant) }}" class="btn btn-outline-secondary">View subscriptions</a>
     @endif

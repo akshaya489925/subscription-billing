@@ -3,7 +3,9 @@
     $canManageMerchants = $actor->can('viewAny', \App\Models\Merchant::class);
     $tenant = request()->attributes->get(\App\Tenancy\TenantContext::class);
     $catalogMerchantId = $tenant?->merchantId ?? $navigationMerchantId ?? $actor->merchant_id;
-    $merchantActive = request()->routeIs('merchants.*') && ! request()->routeIs('merchants.plans.*', 'merchants.customers.*', 'merchants.subscriptions.*', 'merchants.usage-events.*', 'merchants.invoices.*');
+    $merchantActive = request()->routeIs('merchants.index', 'merchants.create', 'merchants.show', 'merchants.edit');
+    $dashboardActive = request()->routeIs('dashboard', 'admin.home', 'merchants.workspace');
+    $dashboardUrl = $catalogMerchantId === null ? route('dashboard') : route('merchants.workspace', $catalogMerchantId);
 @endphp
 <!doctype html>
 <html lang="en">
@@ -20,8 +22,8 @@
     <aside class="admin-sidebar">
         <a class="admin-brand" href="{{ route('dashboard') }}">Subscription Billing</a>
         <nav class="admin-nav" aria-label="Administration">
-            <a class="admin-link @if(request()->routeIs('dashboard', 'admin.home')) is-current @endif"
-               href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard', 'admin.home')) aria-current="page" @endif>Dashboard</a>
+            <a class="admin-link @if($dashboardActive) is-current @endif"
+               href="{{ $dashboardUrl }}" @if($dashboardActive) aria-current="page" @endif>Dashboard</a>
             <a class="admin-link @if($merchantActive) is-current @endif"
                href="{{ $canManageMerchants ? route('merchants.index') : route('merchants.show', $actor->merchant_id) }}"
                @if($merchantActive) aria-current="page" @endif>Merchants</a>

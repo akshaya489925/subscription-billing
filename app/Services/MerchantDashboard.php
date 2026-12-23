@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\SubscriptionStatus;
 use App\Models\DailyUsageSummary;
 use App\Models\SubscriptionPeriod;
 use Brick\Math\BigDecimal;
@@ -23,7 +24,14 @@ final class MerchantDashboard
         $currentCompareEnd = $month->addDays($comparisonDays);
         $previousCompareEnd = $previous->addDays($comparisonDays);
         $monthDate = $month->toDateString();
+        $previousDate = $previous->toDateString();
+        $previousCompareDate = $previousCompareEnd->toDateString();
         $currentCompareDate = $currentCompareEnd->toDateString();
+        $trendStart = $cutoff->subDays(30);
+        $trend = [];
+        for ($day = $trendStart; $day->lt($cutoff); $day = $day->addDay()) {
+            $trend[$day->toDateString()] = BigInteger::zero();
+        }
 
         $customers = [];
         $summaries = DailyUsageSummary::forMerchant($merchantId)
@@ -31,15 +39,24 @@ final class MerchantDashboard
                 $join->on('customers.id', 'daily_usage_summaries.customer_id')
                     ->on('customers.merchant_id', 'daily_usage_summaries.merchant_id');
             })
-            ->where(function (Builder $query) use ($previous, $previousCompareEnd, $month, $cutoff): void {
+            ->where(function (Builder $query) use ($previous, $previousCompareEnd, $month, $trendStart, $cutoff): void {
                 $query->where(fn (Builder $range) => $range->where('usage_date', '>=', $previous->toDateString())
                     ->where('usage_date', '<', $previousCompareEnd->toDateString()))
-                    ->orWhere(fn (Builder $range) => $range->where('usage_date', '>=', $month->toDateString())
+                    ->orWhere(fn (Builder $range) => $range->where('usage_date', '>=', $month->min($trendStart)->toDateString())
                         ->where('usage_date', '<', $cutoff->toDateString()));
             })
             ->toBase()->select('customer_id', 'customers.name', 'usage_date', 'total_units')->cursor();
 
         foreach ($summaries as $row) {
+            if (isset($trend[$row->usage_date])) {
+                $trend[$row->usage_date] = $trend[$row->usage_date]->plus((string) $row->total_units);
+            }
+
+            $isCurrent = $row->usage_date >= $monthDate;
+            if (! $isCurrent && ($row->usage_date < $previousDate || $row->usage_date >= $previousCompareDate)) {
+                continue;
+            }
+
             $id = (int) $row->customer_id;
             $customers[$id] ??= [
                 'customer_id' => $id,
@@ -49,12 +66,12 @@ final class MerchantDashboard
                 'previous' => BigInteger::zero(),
             ];
 
-            if ($row->usage_date >= $monthDate) {
+            if ($isCurrent) {
                 $customers[$id]['total'] = $customers[$id]['total']->plus((string) $row->total_units);
             }
 
             if ($row->usage_date < $currentCompareDate) {
-                $key = $row->usage_date < $monthDate ? 'previous' : 'current';
+                $key = $isCurrent ? 'current' : 'previous';
                 $customers[$id][$key] = $customers[$id][$key]->plus((string) $row->total_units);
             }
         }
@@ -83,6 +100,8 @@ final class MerchantDashboard
             }
         }
 
+        $cycle = $this->currentCycles($merchantId, $now, $cutoff);
+
         return [
             'merchant_id' => $merchantId,
             'usage_window' => ['start' => $month->toDateString(), 'end_exclusive' => $cutoff->toDateString()],
@@ -94,12 +113,25 @@ final class MerchantDashboard
                 'previous_end_exclusive' => $previousCompareEnd->toDateString(),
             ],
             'top_customers' => $ranking,
-            'projected_overage_revenue' => ['amount' => $this->projectOverage($merchantId, $now, $cutoff), 'currency' => 'INR'],
+            'current_cycle_usage' => ['total_units' => $cycle['usage'], 'included_units' => $cycle['allowance']],
+            'projected_overage_revenue' => ['amount' => $cycle['overage'], 'currency' => 'INR'],
+            'active_plans' => $this->activePlans($merchantId),
+            'daily_usage_trend' => array_map(
+                fn (string $date, BigInteger $units) => ['date' => $date, 'total_units' => (string) $units],
+                array_keys($trend),
+                array_values($trend),
+            ),
             'churn_risk' => $risk,
+            'system_status' => [
+                'cache_store' => config('cache.default'),
+                'plan_cache_ttl_seconds' => (int) config('cache.plan_ttl'),
+                'aggregation_chunk_size' => max(1, config('usage.aggregation_chunk_size')),
+                'usage_requests_per_minute' => max(1, config('usage.requests_per_minute')),
+            ],
         ];
     }
 
-    private function projectOverage(int $merchantId, CarbonImmutable $now, CarbonImmutable $cutoff): string
+    private function currentCycles(int $merchantId, CarbonImmutable $now, CarbonImmutable $cutoff): array
     {
         $timestamp = $now->format('Y-m-d H:i:s.u');
         $periods = SubscriptionPeriod::forMerchant($merchantId)
@@ -126,6 +158,8 @@ final class MerchantDashboard
             ->lazyById(200, 'subscription_periods.id', 'id');
 
         $total = BigDecimal::of('0.00');
+        $totalUsage = BigInteger::zero();
+        $totalAllowance = BigDecimal::zero();
         foreach ($periods as $period) {
             $start = $period->effective_from->max($period->current_cycle_start);
             $end = $period->current_cycle_end->min($period->effective_to ?? $period->current_cycle_end);
@@ -133,11 +167,12 @@ final class MerchantDashboard
                 $end = $end->min($period->cancelled_at);
             }
 
-            $observed = (int) $start->diffInMicroseconds($end->min($cutoff));
-            if ($observed <= 0) {
+            $duration = (int) $start->diffInMicroseconds($end);
+            if ($duration <= 0) {
                 continue;
             }
 
+            $observed = (int) $start->diffInMicroseconds($end->min($cutoff));
             $usage = BigInteger::zero();
             $startDate = $start->toDateString();
             foreach ($period->dailyUsageSummaries as $summary) {
@@ -146,11 +181,11 @@ final class MerchantDashboard
                 }
             }
 
-            $duration = (int) $start->diffInMicroseconds($end);
             $nominalStart = $period->billing_cycle->calendarStart($period->current_cycle_start);
             $nominalDuration = (int) $nominalStart->diffInMicroseconds($period->current_cycle_end);
-            $projectedUsage = $usage->multipliedBy($duration)->toBigDecimal()
-                ->dividedBy($observed, 0, RoundingMode::HALF_UP);
+            $projectedUsage = $observed > 0
+                ? $usage->multipliedBy($duration)->toBigDecimal()->dividedBy($observed, 0, RoundingMode::HALF_UP)
+                : BigDecimal::zero();
             $amounts = BillingPeriodAmounts::calculate(
                 $period->base_price,
                 (string) $period->getRawOriginal('included_units'),
@@ -160,8 +195,25 @@ final class MerchantDashboard
                 $nominalDuration,
             );
             $total = $total->plus($amounts['overage_amount']);
+            $totalUsage = $totalUsage->plus($usage);
+            $totalAllowance = $totalAllowance->plus($amounts['prorated_included_units']);
         }
 
-        return (string) $total;
+        return ['usage' => (string) $totalUsage, 'allowance' => (string) $totalAllowance->stripTrailingZeros(), 'overage' => (string) $total];
+    }
+
+    private function activePlans(int $merchantId): array
+    {
+        return SubscriptionPeriod::forMerchant($merchantId)
+            ->join('subscriptions', 'subscriptions.id', '=', 'subscription_periods.subscription_id')
+            ->where('subscriptions.merchant_id', $merchantId)
+            ->where('subscriptions.status', SubscriptionStatus::Active->value)
+            ->whereNull('subscription_periods.effective_to')
+            ->toBase()
+            ->select('subscription_periods.plan_id', 'plan_name', 'billing_cycle')
+            ->selectRaw('COUNT(*) AS subscription_count')
+            ->groupBy('subscription_periods.plan_id', 'plan_name', 'billing_cycle')
+            ->orderByDesc('subscription_count')->orderBy('plan_name')->orderBy('billing_cycle')->orderBy('subscription_periods.plan_id')
+            ->get()->all();
     }
 }

@@ -23,7 +23,7 @@ Laravel verifies the password hash and checks the account's eligibility before s
 | `GET /admin` | Active Super Admin. |
 | `GET /merchants/{merchant}/workspace` | Active account and authorized active merchant selected by the route. |
 
-The workspace and dashboard are sign-in verification pages. Bootstrap CSS is version-pinned on jsDelivr and checked with Subresource Integrity. [Laravel authentication](https://laravel.com/docs/12.x/authentication) · [Bootstrap distribution](https://getbootstrap.com/docs/5.3/getting-started/download/)
+Merchant admins land on their merchant dashboard. Super admins can open a selected active merchant's dashboard from its merchant details page. The Bootstrap CSS is version-pinned on jsDelivr and checked with Subresource Integrity. [Laravel authentication](https://laravel.com/docs/12.x/authentication) · [Bootstrap distribution](https://getbootstrap.com/docs/5.3/getting-started/download/)
 
 ## Tenant resolution and policies
 
