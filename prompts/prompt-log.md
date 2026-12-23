@@ -325,7 +325,7 @@ After implementation, provide:
 
 Implement the database architecture and Eloquent models now.
 
-## Prompt 004
+## Prompt 002
 
 Act as a Senior Laravel Backend Developer and Application Security Architect.
 
@@ -661,7 +661,7 @@ Provide:
 
 Implement the authentication, authorization, and multi-tenant isolation foundation now.
 
-## Prompt 005
+## Prompt 003
 
 Implement Merchant, Plan, and Customer management modules.
 
@@ -720,7 +720,7 @@ Do not implement subscription management, usage aggregation, or billing calculat
 
 Do not commit or push changes automatically.
 
-## Prompt 006
+## Prompt 004
 
 Implement Subscription Management with mid-cycle plan change support.
 
@@ -800,7 +800,7 @@ Do not implement usage ingestion, usage aggregation, proration calculations, or 
 
 Do not commit or push changes automatically.
 
-## Prompt 007
+## Prompt 005
 
 Implement a secure, high-throughput usage ingestion API.
 
@@ -895,7 +895,7 @@ Do not implement daily aggregation, billing calculations, or invoice generation 
 
 Do not commit or push changes automatically.
 
-## Prompt 008
+## Prompt 006
 
 Implement scalable, queue-based daily usage aggregation.
 
@@ -988,7 +988,7 @@ Do not implement billing calculations, invoice generation, or dashboard analytic
 
 Do not commit or push changes automatically.
 
-## Prompt 009
+## Prompt 007
 
 Implement a dedicated BillingCalculationService for accurate subscription billing.
 
@@ -1084,7 +1084,7 @@ Do not implement invoice persistence, invoice generation jobs, payment gateways,
 
 Do not commit or push changes automatically.
 
-## Prompt 010
+## Prompt 008
 
 Implement automated invoice generation and billing cycle renewal.
 
