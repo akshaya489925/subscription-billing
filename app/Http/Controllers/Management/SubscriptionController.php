@@ -10,6 +10,7 @@ use App\Http\Requests\StoreSubscriptionRequest;
 use App\Http\Requests\SubscriptionIndexRequest;
 use App\Models\Merchant;
 use App\Models\Subscription;
+use App\Services\PlanCatalog;
 use App\Services\SubscriptionService;
 use App\Support\ManagementList;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +20,7 @@ use Illuminate\View\View;
 
 final class SubscriptionController extends Controller
 {
-    public function __construct(private SubscriptionService $subscriptions) {}
+    public function __construct(private SubscriptionService $subscriptions, private PlanCatalog $planCatalog) {}
 
     public function index(SubscriptionIndexRequest $request, Merchant $merchant): View
     {
@@ -56,7 +57,7 @@ final class SubscriptionController extends Controller
         $customers = $merchant->customers()->where('status', true)
             ->whereDoesntHave('subscriptions', fn (Builder $query) => $query->where('status', SubscriptionStatus::Active->value))
             ->orderBy('name')->orderBy('id')->get(['id', 'name', 'email']);
-        $plans = $merchant->plans()->where('is_active', true)->orderBy('name')->orderBy('id')->get();
+        $plans = $this->planCatalog->activePlans($merchant);
 
         return view('management.subscriptions.create', compact('merchant', 'customers', 'plans'));
     }
@@ -86,8 +87,7 @@ final class SubscriptionController extends Controller
         abort_unless($subscription->status === SubscriptionStatus::Active, 409, 'Only active subscriptions can change plans.');
 
         $subscription->load(['customer', 'plan', 'latestPeriod']);
-        $plans = $merchant->plans()->where('is_active', true)->whereKeyNot($subscription->plan_id)
-            ->orderBy('name')->orderBy('id')->get();
+        $plans = $this->planCatalog->activePlans($merchant)->except($subscription->plan_id);
 
         return view('management.subscriptions.change-plan', compact('merchant', 'subscription', 'plans'));
     }

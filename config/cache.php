@@ -17,6 +17,7 @@ return [
 
     'default' => env('CACHE_STORE', 'database'),
     'limiter' => env('CACHE_LIMITER'),
+    'plan_ttl' => (int) env('PLAN_CACHE_TTL', 600),
 
     /*
     |--------------------------------------------------------------------------

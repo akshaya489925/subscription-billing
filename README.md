@@ -12,6 +12,16 @@ After signing in at `/login`, a Super Admin can open **Merchants** and select a 
 - [Billing calculation](docs/billing-calculation.md) covers historical rates, proration, rounding, and usage readiness.
 - [Invoice generation and renewal](docs/invoice-generation.md) covers the scheduler, worker, manual dispatch, and failure recovery.
 
+## Plan and pricing cache
+
+The new-subscription and change-plan forms share a cached list of active plans for each merchant. The list includes the billing cycle, base price, included units, and overage rate. Laravel stores it under `merchant:{merchantId}:plans:active` with the application's configured cache prefix. Set `PLAN_CACHE_TTL` in seconds to change the default expiry of 600 seconds (10 minutes).
+
+The catalog uses Laravel's `CACHE_STORE`. Use `CACHE_STORE=array` for in-memory caching during tests or local development. The array store lives in the application instance, so ordinary PHP web requests do not share its entries. The existing database store supports caching across requests without Redis. To opt into Redis, set `CACHE_STORE=redis` and configure `REDIS_CLIENT`, `REDIS_HOST`, `REDIS_PORT`, and credentials as needed. The default `phpredis` client requires the PHP Redis extension.
+
+Saving a plan through Eloquent invalidates only that merchant's catalog after the outermost database transaction commits. An autocommitted save invalidates immediately after the write. Catalog reads inside a transaction bypass the cache, so rolled-back data cannot populate it. A per-merchant cache lock coordinates cache fills and invalidation. Bulk SQL updates bypass Eloquent events and must trigger catalog invalidation after commit if used for plan maintenance.
+
+Subscription creation, plan changes, and renewals read current active plans directly from the database when selecting terms for new periods. Billing for existing periods uses their pricing snapshots, and finalized invoices retain their recorded amounts.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

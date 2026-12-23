@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\BillingCycle;
 use App\Models\Concerns\BelongsToMerchant;
+use App\Services\PlanCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -20,6 +21,14 @@ class Plan extends Model
         'overage_rate',
         'is_active',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(function (Plan $plan): void {
+            $merchantId = (int) $plan->merchant_id;
+            $plan->getConnection()->afterCommit(fn () => app(PlanCatalog::class)->invalidate($merchantId));
+        });
+    }
 
     protected function casts(): array
     {
