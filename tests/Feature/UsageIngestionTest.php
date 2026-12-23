@@ -38,6 +38,21 @@ class UsageIngestionTest extends AuthDatabaseTestCase
         $this->freezeAt('2026-06-18T12:30:00Z');
     }
 
+    public function test_root_usage_endpoint_shares_authentication_idempotency_and_rate_limit(): void
+    {
+        config(['usage.requests_per_minute' => 2]);
+
+        $this->post('/usage')->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
+
+        $headers = ['Authorization' => 'Bearer '.$this->token->plainTextToken];
+        $created = $this->postJson('/usage', $this->payload(), $headers)->assertCreated();
+        $this->send($this->payload())->assertOk()
+            ->assertExactJson(['data' => $created->json('data'), 'duplicate' => true]);
+        $this->postJson('/usage', $this->payload(), $headers)->assertTooManyRequests();
+
+        $this->assertDatabaseCount('usage_events', 1);
+    }
+
     public function test_valid_usage_maps_all_keys_and_normalizes_utc_without_trusting_input_tenant(): void
     {
         $other = UsageFixtures::create();

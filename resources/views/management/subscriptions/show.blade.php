@@ -17,9 +17,11 @@
             </form>
         @endif
     @endcan
-    @if($subscription->status === \App\Enums\SubscriptionStatus::Active && $subscription->customer->status && $subscription->cycle_end_at->gt(now('UTC')))
-        <a href="{{ route('merchants.subscriptions.plan.edit', [$merchant, $subscription]) }}" class="btn btn-primary">Change plan</a>
-    @endif
+    @can('changePlan', [$subscription, $merchant])
+        @if($subscription->status === \App\Enums\SubscriptionStatus::Active && $subscription->customer->status && $subscription->cycle_end_at->gt(now('UTC')))
+            <a href="{{ route('merchants.subscriptions.plan.edit', [$merchant, $subscription]) }}" class="btn btn-primary">Change plan</a>
+        @endif
+    @endcan
 @endsection
 
 @section('content')
@@ -60,7 +62,7 @@
             <p class="mb-0 mt-3"><strong>Scheduled plan:</strong> {{ $subscription->pendingPlanChange->plan_name }}
                 on {{ $subscription->pendingPlanChange->effective_at->format('M j, Y H:i') }} UTC.</p>
         @endif
-        @if($subscription->status === \App\Enums\SubscriptionStatus::Active)
+        @if($subscription->status === \App\Enums\SubscriptionStatus::Active && auth()->user()->can('cancel', [$subscription, $merchant]))
             <details class="mt-4">
                 <summary class="link-danger">Cancel subscription</summary>
                 <form method="post" action="{{ route('merchants.subscriptions.cancel', [$merchant, $subscription]) }}" class="mt-3">

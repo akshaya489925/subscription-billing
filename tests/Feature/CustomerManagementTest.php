@@ -51,7 +51,7 @@ class CustomerManagementTest extends AuthDatabaseTestCase
         $own = Merchant::factory()->create();
         $other = Merchant::factory()->create();
         $own->customers()->create(['name' => 'Existing', 'email' => 'customer@example.test']);
-        $this->actingAs(User::factory()->superAdmin()->create());
+        $this->actingAs(User::factory()->merchantAdmin($own)->create());
 
         $this->fromRoute('merchants.customers.create', $own)
             ->post(route('merchants.customers.store', $own), ['name' => 'Duplicate', 'email' => 'CUSTOMER@example.test'])
@@ -59,6 +59,7 @@ class CustomerManagementTest extends AuthDatabaseTestCase
         $this->fromRoute('merchants.customers.create', $own)
             ->post(route('merchants.customers.store', $own), ['email' => 'invalid'])
             ->assertSessionHasErrors(['name', 'email']);
+        $this->actingAs(User::factory()->merchantAdmin($other)->create());
         $this->post(route('merchants.customers.store', $other), ['name' => 'Other', 'email' => 'customer@example.test'])
             ->assertSessionHasNoErrors();
         $this->assertDatabaseCount('customers', 2);

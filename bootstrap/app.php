@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Middleware\ThrottleRequestsWithRedis;
+use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\CheckAbilities;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -23,11 +24,14 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            Route::middleware('api')->group(__DIR__.'/../routes/usage.php');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api', 'api/*') ? null : route('login'));
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api', 'api/*', 'usage') ? null : route('login'));
         $middleware->redirectUsersTo(fn () => route('dashboard'));
-        $middleware->trimStrings(except: [fn (Request $request): bool => $request->is('api/usage')]);
+        $middleware->trimStrings(except: [fn (Request $request): bool => $request->is('api/usage', 'usage')]);
         $middleware->alias([
             'user.active' => EnsureActiveUser::class,
             'merchant.active' => EnsureActiveMerchant::class,
@@ -48,12 +52,12 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request): bool => $request->is('api', 'api/*') || $request->expectsJson(),
+            fn (Request $request): bool => $request->is('api', 'api/*', 'usage') || $request->expectsJson(),
         );
 
         $exceptions->render(function (HttpExceptionInterface $exception, Request $request): ?JsonResponse {
             $status = $exception->getStatusCode();
-            if (! $request->routeIs('api.usage.store') || $status < 400 || $status >= 500) {
+            if (! $request->routeIs('usage.store', 'api.usage.store') || $status < 400 || $status >= 500) {
                 return null;
             }
 

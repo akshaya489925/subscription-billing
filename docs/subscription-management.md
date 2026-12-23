@@ -1,6 +1,6 @@
 # Subscription management
 
-Open **Subscriptions** in a merchant workspace to list, create, view, change or cancel subscriptions. Merchant Admins act for customers in their assigned merchant. Super Admins can select an active merchant. The customer-facing application has no login in this phase.
+Open **Subscriptions** in a merchant workspace to list and view subscriptions. Merchant Admins can create, change, or cancel subscriptions for customers in their assigned merchant. Super Admins can view subscriptions for a selected active merchant. The customer-facing application has no login in this phase.
 
 ## Dates and snapshots
 

@@ -43,9 +43,6 @@ a.admin-link:hover, .admin-link.is-current {
     font-weight: 650;
     box-shadow: inset .2rem 0 #82b9fa;
 }
-.admin-link-disabled {
-    color: #9baec9;
-}
 .admin-header {
     display: flex;
     flex-wrap: wrap;

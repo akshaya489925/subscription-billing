@@ -6,7 +6,9 @@
 @endsection
 
 @section('actions')
-    <a href="{{ route('merchants.plans.create', $merchant) }}" class="btn btn-primary">New plan</a>
+    @can('create', [\App\Models\Plan::class, $merchant])
+        <a href="{{ route('merchants.plans.create', $merchant) }}" class="btn btn-primary">New plan</a>
+    @endcan
 @endsection
 
 @section('content')

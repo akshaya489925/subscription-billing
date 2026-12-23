@@ -6,7 +6,7 @@ The application uses Laravel's existing `User` model. These two demonstration ro
 
 | Role | Web access | API access |
 | --- | --- | --- |
-| Super Admin | Admin area, merchant administration, and explicitly selected active merchant workspaces | Session access for administration |
+| Super Admin | Admin area, merchant administration, and read-only access to explicitly selected active merchant workspaces | Session access for administration |
 | Merchant Admin | Own active merchant workspace, catalog and customer permissions, and read access to its billing records | Bearer tokens for their assigned merchant and explicitly issued abilities |
 
 The users migration adds a nullable `merchant_id` with a restrictive foreign key, a role, and an active flag. The model requires a merchant for a Merchant Admin and a null merchant for a Super Admin. Existing unprovisioned accounts have no role and are inactive. Roles, merchant IDs and active flags are protected from request mass assignment. Provisioning happens through the local demo seeder or trusted administrative code.
@@ -42,8 +42,8 @@ Sanctum authenticates bearer tokens. API routes use the `merchant-api` middlewar
 A trusted application console operator can issue tokens for an active Merchant Admin at an active merchant. Each token is bound to its issuing merchant, expires after 30 days, and grants only the selected abilities. Sanctum persists the hash. The secret is written to the terminal once at issuance. Copy it to a secret store and send it in the HTTP `Authorization: Bearer <token>` header when using a protected API. Keep secrets out of logs, recordings, source control and command-line arguments. [Laravel Sanctum](https://laravel.com/docs/12.x/sanctum)
 
 ```sh
-php artisan billing:token:create orchard-admin@example.test dashboard-demo --ability=dashboard:read
-php artisan billing:token:create orchard-admin@example.test ingestion-demo --ability=usage:write
+php artisan billing:token:create orchard-admin@yopmail.com dashboard-demo --ability=dashboard:read
+php artisan billing:token:create orchard-admin@yopmail.com ingestion-demo --ability=usage:write
 ```
 
 To revoke, use the numeric ID shown during issuance. Replace `TOKEN_ID` with that ID.
@@ -63,9 +63,9 @@ Expired, revoked and unknown credentials receive HTTP 401. A valid token with in
 
 | Login email | Scope |
 | --- | --- |
-| `super-admin@example.test` | Super Admin |
-| `orchard-admin@example.test` | Orchard Systems |
-| `harbor-admin@example.test` | Harbor Labs |
+| `super-admin@yopmail.com` | Super Admin |
+| `orchard-admin@yopmail.com` | Orchard Systems |
+| `harbor-admin@yopmail.com` | Harbor Labs |
 
 Use the **Merchant workspace** link as either Merchant Admin. As a Super Admin, open **Merchants** and select a demo merchant to view its plans or customers. Sign in as the other Merchant Admin and use that tenant URL to verify that the server denies access.
 

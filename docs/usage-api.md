@@ -2,16 +2,16 @@
 
 ## Endpoint
 
-Send `POST /api/usage` with a Sanctum bearer token issued to an active Merchant Admin for an active merchant. The token must have the `usage:write` ability. Use HTTPS for hosted requests. The server derives the merchant from the bound token and account. Client-supplied merchant, subscription, and period IDs never select the tenant or the billing record.
+Send `POST /usage` with a Sanctum bearer token issued to an active Merchant Admin for an active merchant. The token must have the `usage:write` ability. Existing clients can also send `POST /api/usage` with the same request format. Use HTTPS for hosted requests. The server derives the merchant from the bound token and account. Client-supplied merchant, subscription, and period IDs never select the tenant or the billing record.
 
 ```sh
-php artisan billing:token:create orchard-admin@example.test usage-client --ability=usage:write
+php artisan billing:token:create orchard-admin@yopmail.com usage-client --ability=usage:write
 ```
 
 Keep the secret outside source control, application recordings, and logs. Replace the example customer ID and timestamp with a customer and an occurrence time from the merchant's valid subscription period.
 
 ```sh
-curl -X POST http://127.0.0.1:8000/api/usage \
+curl -X POST http://127.0.0.1:8000/usage \
   -H "Authorization: Bearer ${USAGE_TOKEN}" \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \

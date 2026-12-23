@@ -1,4 +1,4 @@
-@extends('layouts.admin', ['navigationMerchantId' => $merchant->status ? $merchant->id : null])
+@extends('layouts.admin', ['navigationMerchant' => $merchant])
 
 @section('title')
     {{ $merchant->name }}
@@ -8,7 +8,7 @@
     @can('viewAny', \App\Models\Merchant::class)
         <a href="{{ route('merchants.index') }}" class="btn btn-outline-secondary">Back to merchants</a>
     @endcan
-    @if($merchant->status)
+    @if($merchant->status && !auth()->user()->can('viewAny', \App\Models\Merchant::class))
         <a href="{{ route('merchants.workspace', $merchant) }}" class="btn btn-primary">View dashboard</a>
         <a href="{{ route('merchants.plans.index', $merchant) }}" class="btn btn-outline-secondary">View plans</a>
         <a href="{{ route('merchants.customers.index', $merchant) }}" class="btn btn-outline-secondary">View customers</a>

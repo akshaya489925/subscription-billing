@@ -1,4 +1,4 @@
-@extends('layouts.admin', ['navigationMerchantId' => $merchant->status ? $merchant->id : null])
+@extends('layouts.admin', ['navigationMerchant' => $merchant])
 
 @section('title', $merchant->exists ? 'Edit merchant' : 'New merchant')
 

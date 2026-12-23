@@ -84,10 +84,9 @@ class PlanManagementTest extends AuthDatabaseTestCase
     {
         $own = Merchant::factory()->create();
         $other = Merchant::factory()->create();
-        $this->actingAs(User::factory()->superAdmin()->create());
+        $this->actingAs(User::factory()->merchantAdmin($own)->create());
         $own->plans()->create($this->details());
 
-        $this->post(route('merchants.plans.store', $other), $this->details())->assertSessionHasNoErrors();
         $this->fromRoute('merchants.plans.create', $own)
             ->post(route('merchants.plans.store', $own), $this->details([
                 'base_price' => '10000000000.00',
@@ -95,6 +94,8 @@ class PlanManagementTest extends AuthDatabaseTestCase
                 'included_units' => '-1',
                 'overage_rate' => '0.0000001',
             ]))->assertSessionHasErrors(['name', 'base_price', 'billing_cycle', 'included_units', 'overage_rate']);
+        $this->actingAs(User::factory()->merchantAdmin($other)->create());
+        $this->post(route('merchants.plans.store', $other), $this->details())->assertSessionHasNoErrors();
         $this->assertDatabaseCount('plans', 2);
     }
 

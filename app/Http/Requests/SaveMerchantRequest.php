@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Merchant;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -35,9 +36,15 @@ final class SaveMerchantRequest extends FormRequest
             $email->ignore($merchant);
         }
 
-        return [
+        $rules = [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', $email],
         ];
+
+        if (! ($merchant instanceof Merchant) && app()->environment('local')) {
+            $rules['email'][] = Rule::unique(User::class, 'email');
+        }
+
+        return $rules;
     }
 }

@@ -24,15 +24,15 @@ final class DemoSeeder extends Seeder
         }
 
         DB::transaction(function () use ($password): void {
-            $this->createUser('Demo Super Admin', 'super-admin@example.test', $password, UserRole::SuperAdmin);
+            $this->createUser('Demo Super Admin', 'super-admin@yopmail.com', $password, UserRole::SuperAdmin);
 
             foreach (['orchard' => 'Orchard Systems', 'harbor' => 'Harbor Labs'] as $key => $name) {
                 $merchant = Merchant::firstOrCreate(
-                    ['email' => $key.'@example.test'],
+                    ['email' => $key.'@yopmail.com'],
                     ['name' => $name],
                 );
 
-                $this->createUser($name.' Admin', $key.'-admin@example.test', $password, UserRole::MerchantAdmin, $merchant);
+                $this->createUser($name.' Admin', $key.'-admin@yopmail.com', $password, UserRole::MerchantAdmin, $merchant);
 
                 $merchant->plans()->firstOrCreate(['name' => 'Starter'], [
                     'base_price' => '500.00',
@@ -41,7 +41,7 @@ final class DemoSeeder extends Seeder
                     'overage_rate' => '1.000000',
                 ]);
                 $merchant->customers()->firstOrCreate(
-                    ['email' => $key.'-customer@example.test'],
+                    ['email' => $key.'-customer@yopmail.com'],
                     ['name' => $name.' Sample Customer'],
                 );
             }

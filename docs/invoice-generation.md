@@ -19,7 +19,7 @@ php artisan invoices:generate --merchant=1
 php artisan invoices:generate --merchant=1 --subscription=42
 ```
 
-The legacy `subscriptions:rollover` command also dispatches invoice jobs. An authorized Merchant Admin or Super Admin can use **Generate completed invoices** from the subscription details page. The web action verifies both the merchant and subscription and uses the same queue. Invoices are available through the tenant-scoped **Invoices** screen, with generated-date, customer and status filters and a printable view.
+The legacy `subscriptions:rollover` command also dispatches invoice jobs. An authorized Merchant Admin can use **Generate completed invoices** from the subscription details page. The web action verifies both the merchant and subscription and uses the same queue. Invoices are available through the tenant-scoped **Invoices** screen, with generated-date, customer and status filters and a printable view.
 
 ## Finalization and idempotency
 
