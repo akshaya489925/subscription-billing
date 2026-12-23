@@ -69,9 +69,9 @@ The database's unique `(merchant_id, event_id)` key decides races. New writes us
 
 New events up to **72 hours old** are accepted when their occurrence is inside exactly one valid half-open subscription period and no invoice exists for that billing cycle. Usage on the exact instant of a plan change belongs to the new pricing period. Historical closed periods, including those for cancelled subscriptions, may accept usage from before closure if the customer is still active and the other rules pass.
 
-A new event is rejected if the occurrence falls within an issued, paid or void invoice's half-open interval. Voiding an invoice does not reopen ingestion. There is no adjustment workflow in this phase. A period whose UTC cycle end has passed cannot collect usage beyond that end before rollover creates the next period. Run `php artisan subscriptions:rollover` or allow the scheduler to process it, then retry. Existing records remain append-only.
+A new event is rejected if the occurrence falls within an issued, paid or void invoice's half-open interval. Voiding an invoice does not reopen ingestion. A period whose UTC cycle end has passed cannot collect usage beyond that end before invoicing renews the subscription. Retry after the invoice job creates the next period, subject to the event age limit. Existing records remain append-only.
 
-The ingestion transaction acquires a shared lock on the customer record to coordinate with subscription changes and billing calculation. It rechecks the event's age after acquiring the lock. A future invoice finalizer must take an exclusive lock on that same customer before its final usage reconciliation and invoice insert, and hold it through commit. Direct invoice writes that skip this protocol can race with ingestion.
+The ingestion transaction acquires a shared lock on the customer record to coordinate with subscription changes and billing. It rechecks the event's age after acquiring the lock. The [invoice service](invoice-generation.md) holds an exclusive lock on that customer through verification, invoice issuance and renewal.
 
 ## Rate limiting
 

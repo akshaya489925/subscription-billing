@@ -8,6 +8,7 @@ use App\Enums\SubscriptionStatus;
 use App\Models\Customer;
 use App\Models\Merchant;
 use App\Models\Plan;
+use App\Services\InvoiceService;
 use App\Services\SubscriptionService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -154,12 +155,14 @@ class SubscriptionServiceTest extends AuthDatabaseTestCase
         $yearly->update(['base_price' => '975.00']);
 
         $this->freezeAt('2026-02-28 23:59:59.999999');
-        $this->artisan('subscriptions:rollover')->assertSuccessful();
+        $this->assertSame(0, app(InvoiceService::class)->generateDue($merchant->id, $subscription->id));
         $this->assertSame(PlanChangeStatus::Scheduled, $change->refresh()->status);
 
         $this->freezeAt('2026-03-01 00:00:00.000000');
-        $this->artisan('subscriptions:rollover')->expectsOutput('Subscriptions advanced or expired: 1. Failed: 0.')->assertSuccessful();
-        $this->artisan('subscriptions:rollover')->expectsOutput('Subscriptions advanced or expired: 0. Failed: 0.')->assertSuccessful();
+        $this->assertFalse($this->service()->rollOver($merchant->id, $subscription, now('UTC')->toImmutable()));
+        $this->freezeAt('2026-03-04 00:00:00.000000');
+        $this->assertSame(1, app(InvoiceService::class)->generateDue($merchant->id, $subscription->id));
+        $this->assertSame(0, app(InvoiceService::class)->generateDue($merchant->id, $subscription->id));
         $this->assertSame(PlanChangeStatus::Applied, $change->refresh()->status);
         $this->assertNull($subscription->pendingPlanChange()->first());
 
@@ -185,7 +188,7 @@ class SubscriptionServiceTest extends AuthDatabaseTestCase
         $this->assertSame('2027-01-01 00:00:00', $change->effective_at->toDateTimeString());
 
         $this->freezeAt('2027-02-04 08:00:00.000000');
-        $this->artisan('subscriptions:rollover')->assertSuccessful();
+        $this->assertSame(2, app(InvoiceService::class)->generateDue($merchant->id, $subscription->id));
         $periods = $subscription->periods()->orderBy('effective_from')->get();
 
         $this->assertCount(3, $periods);
@@ -205,16 +208,16 @@ class SubscriptionServiceTest extends AuthDatabaseTestCase
         $yearly->update(['is_active' => false]);
         $monthly->update(['base_price' => '125.00']);
 
-        $this->freezeAt('2026-07-01 00:00:00.000000');
-        $this->artisan('subscriptions:rollover')->assertSuccessful();
+        $this->freezeAt('2026-07-04 00:00:00.000000');
+        $this->assertSame(1, app(InvoiceService::class)->generateDue($merchant->id, $subscription->id));
         $this->assertSame(PlanChangeStatus::Skipped, $change->refresh()->status);
         $this->assertSame($monthly->id, $subscription->refresh()->plan_id);
         $this->assertSame('125.00', $subscription->periods()->whereNull('effective_to')->sole()->base_price);
         $this->assertSame('100.00', $subscription->periods()->orderBy('effective_from')->firstOrFail()->base_price);
 
         $customer->update(['status' => false]);
-        $this->freezeAt('2026-08-01 00:00:00.000000');
-        $this->artisan('subscriptions:rollover')->assertSuccessful();
+        $this->freezeAt('2026-08-04 00:00:00.000000');
+        $this->assertSame(1, app(InvoiceService::class)->generateDue($merchant->id, $subscription->id));
         $this->assertSame(SubscriptionStatus::Expired, $subscription->refresh()->status);
         $this->assertFalse($subscription->periods()->whereNull('effective_to')->exists());
     }
@@ -239,7 +242,7 @@ class SubscriptionServiceTest extends AuthDatabaseTestCase
         $this->assertSame(SubscriptionStatus::Cancelled, $cancelled->status);
         $this->assertTrue($cancelled->cancelled_at->eq($period->refresh()->effective_to));
         $this->assertSame(PlanChangeStatus::Cancelled, $change->refresh()->status);
-        $this->artisan('subscriptions:rollover')->assertSuccessful();
+        $this->assertSame(0, app(InvoiceService::class)->generateDue($merchant->id, $subscription->id));
         $this->assertSame(1, $subscription->periods()->count());
         $this->assertDatabaseHas('usage_events', ['subscription_period_id' => $period->id, 'event_id' => 'preserved-event']);
 

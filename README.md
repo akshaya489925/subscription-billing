@@ -1,6 +1,6 @@
 # Subscription Billing and Usage Metering
 
-The Laravel application has a merchant-scoped billing schema, session sign-in, a Sanctum-protected usage API, and queued daily usage summaries. Its admin workspace supports merchants, plans, customers, subscriptions with mid-cycle plan changes, and read-only usage history. Dashboard analytics are future work.
+The Laravel application has a merchant-scoped billing schema, session sign-in, a Sanctum-protected usage API, queued daily usage summaries, and automated invoices with renewal. Its admin workspace supports merchants, plans, customers, subscriptions with mid-cycle plan changes, usage history, and printable invoices. Dashboard analytics are future work.
 
 After signing in at `/login`, a Super Admin can open **Merchants** and select a merchant to manage its plans, customers, and subscriptions. A Merchant Admin can view their merchant and manage its records from the sidebar. Deactivation preserves existing records and plan edits preserve previously captured subscription prices.
 
@@ -10,6 +10,7 @@ After signing in at `/login`, a Super Admin can open **Merchants** and select a 
 - [Usage ingestion API](docs/usage-api.md) covers authentication, the request format, idempotency, late arrivals, and rate limits.
 - [Daily usage aggregation](docs/usage-aggregation.md) covers the worker, scheduler, manual reprocessing, and summary consistency.
 - [Billing calculation](docs/billing-calculation.md) covers historical rates, proration, rounding, and usage readiness.
+- [Invoice generation and renewal](docs/invoice-generation.md) covers the scheduler, worker, manual dispatch, and failure recovery.
 
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 

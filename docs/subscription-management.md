@@ -18,21 +18,22 @@ Cancellation takes effect immediately and closes the active pricing period at th
 
 ## Running rollover
 
-Run the local scheduler while demonstrating boundary changes:
+Run the local scheduler and a queue worker while demonstrating boundary changes.
 
 ```sh
 php artisan schedule:work
+php artisan queue:work --timeout=300
 ```
 
 To process subscriptions that are already due, run:
 
 ```sh
-php artisan subscriptions:rollover
+php artisan invoices:generate
 ```
 
-In deployment, configure Laravel's scheduler to run every minute. The command processes subscriptions in ID batches, reports individual failures, and safely retries overdue boundaries. It records each successor at its effective boundary, including when the command runs late. List and detail reads leave subscription state alone. A past-due cycle can remain visible until the scheduler or a successful subscription mutation processes it. [Laravel task scheduling](https://laravel.com/docs/12.x/scheduling)
+In deployment, configure Laravel's scheduler to run every minute. Invoice jobs process eligible cycles after the late-arrival window and renew only after the invoice is sealed. They record each successor at its effective boundary, including after delayed processing. List and detail reads leave subscription state alone. Once the prior cycle ends, plan changes wait for renewal. See [Invoice generation and renewal](invoice-generation.md) for the scheduling and queue workflow. [Laravel task scheduling](https://laravel.com/docs/12.x/scheduling)
 
-The catalog currently retains the latest plan values. If a rollover runs late and a plan price or eligibility changed after the effective boundary, the worker can only use the values available at processing time. Versioned catalog terms would let a future implementation recover the exact prior values for a missed boundary. The [usage API](usage-api.md) rejects events beyond an unprocessed cycle boundary. Run rollover before retrying such an event.
+The catalog currently retains the latest plan values. If a rollover runs late and a plan price or eligibility changed after the effective boundary, the worker can only use the values available at processing time. Versioned catalog terms would let a future implementation recover the exact prior values for a missed boundary. The [usage API](usage-api.md) rejects events beyond an unprocessed cycle boundary. Retry after invoice generation renews the cycle, subject to the existing event age limit.
 
 ## Integrity
 

@@ -140,6 +140,7 @@ final class BillingCalculationService
             ->groupBy('subscription_period_id', 'usage_date')->get();
 
         $usage = [];
+        $staleDates = [];
         foreach ($raw as $bucket) {
             $id = $bucket->subscription_period_id;
             $key = $id.':'.$bucket->usage_date;
@@ -155,7 +156,9 @@ final class BillingCalculationService
 
             if ($summary === null || (string) $summary->event_count !== (string) $bucket->event_count
                 || (string) $summary->total_units !== (string) $bucket->total_units) {
-                throw new BillingUsageNotReady("Usage bucket {$key} is missing or stale. Run daily aggregation and retry.");
+                $staleDates[$bucket->usage_date] = true;
+
+                continue;
             }
 
             $usage[$id] = ($usage[$id] ?? BigInteger::zero())->plus((string) $summary->total_units);
@@ -163,6 +166,13 @@ final class BillingCalculationService
 
         if ($summaries->isNotEmpty()) {
             throw new BillingUsageNotReady('A daily summary has no matching raw usage. Review source retention before billing.');
+        }
+
+        if ($staleDates !== []) {
+            throw new BillingUsageNotReady(
+                'One or more usage buckets are missing or stale. Run daily aggregation and retry.',
+                array_keys($staleDates),
+            );
         }
 
         return $usage;

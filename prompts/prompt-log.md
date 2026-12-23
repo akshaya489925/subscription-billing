@@ -1083,3 +1083,100 @@ Do not implement invoice persistence, invoice generation jobs, payment gateways,
 
 
 Do not commit or push changes automatically.
+
+## Prompt 010
+
+Implement automated invoice generation and billing cycle renewal.
+
+
+
+**Invoice Generation**
+
+- Implement a dedicated InvoiceService using the existing BillingCalculationService.
+- Generate invoices for subscriptions whose billing cycles have ended.
+- Ensure all eligible usage events are aggregated before finalizing invoices.
+- Store invoice details and individual subscription period breakdowns in invoices and invoice_items.
+- Generate unique invoice numbers.
+- Store base charges, overage charges, total usage, and final billing amounts.
+- Preserve historical pricing and billing details.
+- Prevent modification or deletion of finalized financial records.
+
+**Idempotency and Data Consistency**
+
+- Generate only one invoice per subscription and billing cycle.
+- Use existing database unique constraints, transactions, and row-level locking.
+- Prevent duplicate invoices during concurrent execution and queue retries.
+- Ensure invoice creation, invoice items, and billing cycle renewal are handled atomically.
+- Roll back incomplete invoice generation when an error occurs.
+- Prevent race conditions between usage ingestion, aggregation, and invoice finalization.
+- Follow the documented late-arriving usage event policy.
+
+**Queue and Scheduler**
+
+- Implement a GenerateInvoiceJob.
+- Create an Artisan command to identify subscriptions with completed billing cycles and dispatch invoice generation jobs.
+- Process eligible subscriptions in configurable chunks.
+- Configure job retries, backoff, timeout, and failure handling.
+- Schedule automatic invoice generation using Laravel Scheduler.
+- Prevent overlapping executions.
+- Support manual invoice generation for authorized merchants and completed billing cycles.
+- Handle missed billing cycles when the scheduler or queue worker has been unavailable.
+
+**Billing Cycle Renewal**
+
+- Advance active subscriptions to the next billing cycle only after successful invoice generation.
+- Support monthly and yearly billing cycles.
+- Apply scheduled billing frequency changes at the appropriate cycle boundary.
+- Preserve historical subscription periods and pricing snapshots.
+- Follow existing cancellation and renewal rules.
+- Ensure cancelled subscriptions are not incorrectly renewed.
+
+**Invoice Management UI**
+
+- Implement an invoice listing using the existing Bootstrap admin layout.
+- Include invoice number, customer, billing period, base amount, overage amount, total amount, status, and generated date.
+- Provide customer, date range, and status filters with server-side pagination.
+- Implement an invoice details page with individual plan period breakdowns.
+- Provide a printable invoice view.
+- Enforce merchant-specific authorization and tenant isolation.
+
+**Automated Tests**\
+Add tests covering:
+
+- Successful invoice generation.
+- Invoice generation with and without overage.
+- Mid-cycle subscription proration.
+- Mid-cycle plan upgrades and downgrades.
+- Multiple subscription periods within a billing cycle.
+- Duplicate invoice prevention.
+- Concurrent invoice generation.
+- Failed job rollback and retries.
+- Incomplete usage aggregation.
+- Monthly and yearly billing cycle renewal.
+- Missed billing cycles.
+- Scheduled billing frequency changes.
+- Cancelled subscriptions.
+- Historical invoice integrity.
+- Cross-tenant access prevention.
+
+Document invoice generation architecture, scheduler configuration, queue processing, manual commands, renewal rules, idempotency, and failure recovery.
+
+
+
+Follow Laravel best practices, reuse existing services, and avoid unnecessary packages or overengineering.
+
+
+
+Run Laravel Pint, pending migrations if required, and automated tests. Report actual results, modified files, assumptions, and unresolved issues.
+
+
+
+Append this exact prompt to prompts/prompt-log.md without modifying previous entries.
+
+
+
+Do not implement payment gateways, payment collection, Redis pricing cache, or dashboard analytics in this phase.
+
+
+
+Do not commit or push changes automatically.

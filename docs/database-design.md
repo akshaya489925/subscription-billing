@@ -44,7 +44,7 @@ The catalog lives in `plans`. The current subscription points to its plan, while
 
 The [usage endpoint](usage-api.md) accepts case-sensitive event IDs of 1–100 visible ASCII characters, excluding spaces, and derives the UTC usage date from `occurred_at`. It treats a duplicate key as a replay only when the stored event represents the same payload. A reused key with different details is a conflict. The binary collation distinguishes case. Rejecting whitespace also avoids relying on trailing-space comparisons.
 
-A future invoice job will create the header and its items in one transaction. On a duplicate cycle key it should load the already issued invoice. Any collision on invoice number for a different cycle is a separate conflict. The number allocator must reserve numbers safely within a merchant.
+The [invoice service](invoice-generation.md) creates and seals the header and its items in one transaction with renewal. A repeat of the same cycle returns the issued invoice. Invoice numbers use the subscription ID and UTC cycle start, with a merchant-specific unique constraint.
 
 ## Operating at five million or more events
 

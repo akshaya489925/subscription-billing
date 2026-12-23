@@ -7,6 +7,7 @@ use App\Models\Concerns\BelongsToMerchant;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use LogicException;
 
 class Invoice extends Model
 {
@@ -24,6 +25,8 @@ class Invoice extends Model
         'total_units',
         'status',
         'generated_at',
+        'billing_parties',
+        'currency',
     ];
 
     protected function casts(): array
@@ -37,7 +40,24 @@ class Invoice extends Model
             'total_units' => 'integer',
             'status' => InvoiceStatus::class,
             'generated_at' => 'immutable_datetime',
+            'finalized_at' => 'immutable_datetime',
+            'billing_parties' => 'array',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $invoice): void {
+            if ($invoice->getRawOriginal('finalized_at') !== null
+                || $invoice->finalized_at === null
+                || array_diff(array_keys($invoice->getDirty()), ['finalized_at', 'updated_at']) !== []) {
+                throw new LogicException('Invoices may only be sealed once.');
+            }
+        });
+
+        static::deleting(function (): never {
+            throw new LogicException('Invoices are retained for financial history.');
+        });
     }
 
     public function merchant(): BelongsTo

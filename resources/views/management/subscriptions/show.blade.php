@@ -9,7 +9,15 @@
 @endsection
 
 @section('actions')
-    @if($subscription->status === \App\Enums\SubscriptionStatus::Active && $subscription->customer->status)
+    @can('generate', [\App\Models\Invoice::class, $merchant])
+        @if($subscription->cycle_end_at->lte(now('UTC')) || $subscription->cancelled_at)
+            <form method="post" action="{{ route('merchants.invoices.generate', [$merchant, $subscription]) }}">
+                @csrf
+                <button type="submit" class="btn btn-outline-primary">Generate completed invoices</button>
+            </form>
+        @endif
+    @endcan
+    @if($subscription->status === \App\Enums\SubscriptionStatus::Active && $subscription->customer->status && $subscription->cycle_end_at->gt(now('UTC')))
         <a href="{{ route('merchants.subscriptions.plan.edit', [$merchant, $subscription]) }}" class="btn btn-primary">Change plan</a>
     @endif
 @endsection

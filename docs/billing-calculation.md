@@ -37,7 +37,7 @@ Calculation is available at the exclusive billable end plus the configured late-
 
 The service takes the customer lock before reading pricing and usage. On MariaDB and MySQL the exclusive lock coordinates with ingestion and summary publication. For the requested subscription and UTC dates, the service verifies the count and unit sum in each daily summary against the matching raw events. It also confirms that those events fall inside their recorded pricing segment and UTC date. A verified summary provides the units charged. A missing summary with raw events, a mismatched summary, or a summary without retained source data raises `BillingUsageNotReady`. A bucket with neither raw events nor a summary represents zero usage.
 
-If the service reports missing or stale data, run `php artisan usage:aggregate --merchant=ID --date=YYYY-MM-DD` for the affected date and wait for the job to finish before retrying. Verification scans the indexed raw usage for one subscription cycle. A future source-retention policy or billing job will need a durable way to verify freshness if it removes those raw events. A future invoice writer must also validate its column limits. The calculation can return exact values larger than the invoice table can store.
+If the standalone calculator reports missing or stale data, run `php artisan usage:aggregate --merchant=ID --date=YYYY-MM-DD` for the affected date and wait for the job before retrying. [Invoice generation](invoice-generation.md) automatically reconciles those dates before retrying finalization and validates invoice storage limits. Verification scans raw usage for one subscription cycle. A future retention policy will need a durable verification method before removing that source data.
 
 ## Verified examples
 

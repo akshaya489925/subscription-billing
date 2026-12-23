@@ -238,6 +238,7 @@ class UsageIngestionTest extends AuthDatabaseTestCase
             'status' => InvoiceStatus::Void->value,
             'base_amount' => '0.00', 'overage_amount' => '0.00', 'total_amount' => '0.00', 'total_units' => 2,
             'generated_at' => '2026-07-01 00:00:00.000000',
+            'finalized_at' => '2026-07-01 00:00:00.000000',
         ]);
 
         $this->send(['event_id' => 'another-late'] + $late)->assertConflict()

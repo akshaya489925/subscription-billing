@@ -7,6 +7,7 @@ use App\Models\Merchant;
 use App\Models\Plan;
 use App\Models\Subscription;
 use App\Services\BillingCalculationService;
+use App\Services\InvoiceService;
 use App\Services\SubscriptionService;
 use App\Services\UsageAggregationService;
 use App\Services\UsageIngestionService;
@@ -83,8 +84,8 @@ class BillingCalculationTest extends AuthDatabaseTestCase
         $this->at('2024-02-10T00:00:00Z');
         $service = app(SubscriptionService::class);
         $service->changePlan($subscription->merchant_id, $subscription, $annual->id);
-        $this->at('2024-03-01T00:00:00Z');
-        $service->rollOver($subscription->merchant_id, $subscription, now('UTC')->toImmutable());
+        $this->at('2024-03-04T00:00:00Z');
+        app(InvoiceService::class)->generateDue($subscription->merchant_id, $subscription->id);
         $this->at('2025-01-04T00:00:00Z');
 
         $monthly = $this->bill($subscription, '2024-02-01', '2024-03-01');

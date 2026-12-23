@@ -8,6 +8,6 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-Schedule::command('subscriptions:rollover')->everyMinute()->withoutOverlapping();
+Schedule::command('invoices:generate')->everyMinute()->timezone('UTC')->onOneServer()->withoutOverlapping();
 Schedule::command('usage:aggregate')->dailyAt('00:10')->timezone('UTC')->onOneServer()->withoutOverlapping();
 Schedule::command('usage:aggregate --reconcile')->hourlyAt(40)->timezone('UTC')->onOneServer()->withoutOverlapping();

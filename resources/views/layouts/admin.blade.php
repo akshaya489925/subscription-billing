@@ -3,7 +3,7 @@
     $canManageMerchants = $actor->can('viewAny', \App\Models\Merchant::class);
     $tenant = request()->attributes->get(\App\Tenancy\TenantContext::class);
     $catalogMerchantId = $tenant?->merchantId ?? $navigationMerchantId ?? $actor->merchant_id;
-    $merchantActive = request()->routeIs('merchants.*') && ! request()->routeIs('merchants.plans.*', 'merchants.customers.*', 'merchants.subscriptions.*', 'merchants.usage-events.*');
+    $merchantActive = request()->routeIs('merchants.*') && ! request()->routeIs('merchants.plans.*', 'merchants.customers.*', 'merchants.subscriptions.*', 'merchants.usage-events.*', 'merchants.invoices.*');
 @endphp
 <!doctype html>
 <html lang="en">
@@ -25,7 +25,7 @@
             <a class="admin-link @if($merchantActive) is-current @endif"
                href="{{ $canManageMerchants ? route('merchants.index') : route('merchants.show', $actor->merchant_id) }}"
                @if($merchantActive) aria-current="page" @endif>Merchants</a>
-            @foreach(['plans' => 'Plans', 'customers' => 'Customers', 'subscriptions' => 'Subscriptions', 'usage-events' => 'Usage Events'] as $module => $label)
+            @foreach(['plans' => 'Plans', 'customers' => 'Customers', 'subscriptions' => 'Subscriptions', 'usage-events' => 'Usage Events', 'invoices' => 'Invoices'] as $module => $label)
                 @if($catalogMerchantId !== null)
                     <a class="admin-link @if(request()->routeIs("merchants.$module.*")) is-current @endif"
                        href="{{ route("merchants.$module.index", $catalogMerchantId) }}"
@@ -34,7 +34,6 @@
                     <span class="admin-link admin-link-disabled" aria-disabled="true">{{ $label }}</span>
                 @endif
             @endforeach
-            <span class="admin-link admin-link-disabled" aria-disabled="true">Invoices</span>
         </nav>
     </aside>
     <div class="admin-main">

@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Management\CustomerController;
+use App\Http\Controllers\Management\InvoiceController;
 use App\Http\Controllers\Management\MerchantController;
 use App\Http\Controllers\Management\PlanController;
 use App\Http\Controllers\Management\SubscriptionController;
@@ -59,6 +60,11 @@ Route::middleware('auth')->group(function (): void {
                 Route::patch('subscriptions/{subscription}/cancel', [SubscriptionController::class, 'cancel'])
                     ->name('subscriptions.cancel');
                 Route::get('usage-events', [UsageEventController::class, 'index'])->name('usage-events.index');
+                Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+                Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+                Route::get('invoices/{invoice}/print', [InvoiceController::class, 'printable'])->name('invoices.print');
+                Route::post('subscriptions/{subscription}/invoices', [InvoiceController::class, 'generate'])
+                    ->name('invoices.generate');
             });
     });
 });

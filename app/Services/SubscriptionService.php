@@ -75,8 +75,10 @@ final class SubscriptionService
             }
 
             $now = $this->now();
-            $this->advanceCycles($merchant, $customer, $subscription, $now);
             $this->requireActiveSubscription($subscription);
+            if ($now->gte($subscription->cycle_end_at)) {
+                $this->reject('subscription', 'The completed cycle must be invoiced before changing its plan.');
+            }
             $plan = $this->activePlan($merchantId, $planId);
 
             if ($plan === null) {
@@ -123,7 +125,7 @@ final class SubscriptionService
     public function cancel(int $merchantId, Subscription $selected): Subscription
     {
         return DB::transaction(function () use ($merchantId, $selected): Subscription {
-            [$merchant, $customer, $subscription] = $this->lockSubscription($merchantId, $selected);
+            [$merchant, , $subscription] = $this->lockSubscription($merchantId, $selected);
             $this->requireActiveMerchant($merchant);
 
             if ($subscription->status !== SubscriptionStatus::Active) {
@@ -131,14 +133,10 @@ final class SubscriptionService
             }
 
             $now = $this->now();
-            $this->advanceCycles($merchant, $customer, $subscription, $now, includeBoundary: false);
-            if ($subscription->status === SubscriptionStatus::Expired) {
-                return $subscription;
-            }
-
-            $this->closePeriod($subscription, $this->currentPeriod($subscription), $now);
+            $effectiveAt = $now->min($subscription->cycle_end_at);
+            $this->closePeriod($subscription, $this->currentPeriod($subscription), $effectiveAt);
             $this->resolveChange($this->pendingChange($subscription), PlanChangeStatus::Cancelled, $now);
-            $subscription->update(['status' => SubscriptionStatus::Cancelled, 'cancelled_at' => $now]);
+            $subscription->update(['status' => SubscriptionStatus::Cancelled, 'cancelled_at' => $effectiveAt]);
 
             return $subscription;
         }, 3);
@@ -149,21 +147,18 @@ final class SubscriptionService
         return DB::transaction(function () use ($merchantId, $selected, $cutoff): bool {
             [$merchant, $customer, $subscription] = $this->lockSubscription($merchantId, $selected);
 
-            return $this->advanceCycles($merchant, $customer, $subscription, $cutoff->utc());
-        }, 3);
-    }
+            if ($subscription->status !== SubscriptionStatus::Active || $subscription->cycle_end_at->gt($cutoff)) {
+                return false;
+            }
 
-    private function advanceCycles(
-        Merchant $merchant,
-        Customer $customer,
-        Subscription $subscription,
-        CarbonImmutable $through,
-        bool $includeBoundary = true,
-    ): bool {
-        $advanced = false;
+            $invoice = $subscription->invoices()
+                ->where('cycle_start_at', $this->timestamp($subscription->cycle_start_at))
+                ->where('cycle_end_at', $this->timestamp($subscription->cycle_end_at))
+                ->whereNotNull('finalized_at')->sharedLock()->first(['id']);
+            if ($invoice === null) {
+                return false;
+            }
 
-        while ($subscription->status === SubscriptionStatus::Active
-            && ($includeBoundary ? $subscription->cycle_end_at->lte($through) : $subscription->cycle_end_at->lt($through))) {
             $boundary = $subscription->cycle_end_at;
             $period = $this->currentPeriod($subscription);
             $pending = $this->pendingChange($subscription);
@@ -185,11 +180,10 @@ final class SubscriptionService
             }
 
             $this->resolveChange($pending, $appliesPending ? PlanChangeStatus::Applied : PlanChangeStatus::Skipped, $boundary);
-            $advanced = true;
-
             if ($plan === null) {
                 $subscription->update(['status' => SubscriptionStatus::Expired]);
-                break;
+
+                return true;
             }
 
             $subscription->plan()->associate($plan);
@@ -199,9 +193,9 @@ final class SubscriptionService
             ])->save();
 
             $this->openPeriod($subscription, $plan, $boundary);
-        }
 
-        return $advanced;
+            return true;
+        }, 3);
     }
 
     /** @return array{Merchant, Customer, Subscription} */

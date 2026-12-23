@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 class InvoiceItem extends Model
 {
@@ -20,6 +21,8 @@ class InvoiceItem extends Model
         'overage_rate',
         'overage_amount',
         'total_amount',
+        'original_base_price',
+        'original_included_units',
     ];
 
     protected function casts(): array
@@ -34,7 +37,20 @@ class InvoiceItem extends Model
             'overage_rate' => 'decimal:6',
             'overage_amount' => 'decimal:2',
             'total_amount' => 'decimal:2',
+            'original_base_price' => 'decimal:2',
+            'original_included_units' => 'decimal:0',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (): never {
+            throw new LogicException('Invoice items are immutable.');
+        });
+
+        static::deleting(function (): never {
+            throw new LogicException('Invoice items are retained for financial history.');
+        });
     }
 
     public function invoice(): BelongsTo
