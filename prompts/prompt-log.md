@@ -1210,3 +1210,58 @@ Run Laravel Pint and automated tests. Report actual results and any limitations.
 Append this exact prompt to prompts/prompt-log.md.
 
 Do not commit or push changes automatically.
+
+
+Review the existing Laravel application, database schema, daily usage summaries, subscription periods, and billing calculation service.
+
+
+
+Implement GET /merchants/{id}/dashboard with the following requirements:
+
+1. Top 5 Customers by Usage
+
+- Return the top five customers based on total usage during the current month.
+- Sort customers by total usage in descending order.
+
+2. Projected Overage Revenue
+
+- Calculate projected overage revenue for the current billing cycle using usage trends, included usage allowances, and applicable overage rates.
+- Consider subscription proration and mid-cycle plan changes.
+- Document the projection formula and assumptions in README.md.
+
+3. Churn Risk
+
+- Identify customers whose usage has dropped by more than 50% month-over-month.
+- Return previous month usage, current month usage, and percentage decrease.
+- Handle incomplete months and zero previous-month usage using a documented comparison strategy.
+
+4. Performance and Security
+
+- Use daily usage summaries and indexed queries instead of scanning raw usage events.
+- Ensure merchant-specific data isolation.
+- Avoid N+1 queries and unnecessary database operations.
+
+5. Testing
+
+- Test top five customer ranking.
+- Test projected overage revenue calculations.
+- Test churn risk identification, including the exact 50% boundary and zero usage.
+- Test empty datasets and tenant isolation.
+
+Return a structured JSON response.
+
+
+
+Follow existing Laravel conventions and reuse existing services. Do not introduce unnecessary packages or unrelated features.
+
+
+
+Run Laravel Pint and automated tests. Report actual results and any unresolved issues.
+
+
+
+Append this exact prompt to prompts/prompt-log.md without modifying previous entries.
+
+
+
+Do not commit or push changes automatically.

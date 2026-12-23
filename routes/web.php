@@ -3,6 +3,7 @@
 use App\Enums\UserRole;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Management\CustomerController;
+use App\Http\Controllers\Management\DashboardController;
 use App\Http\Controllers\Management\InvoiceController;
 use App\Http\Controllers\Management\MerchantController;
 use App\Http\Controllers\Management\PlanController;
@@ -48,6 +49,7 @@ Route::middleware('auth')->group(function (): void {
                     return view('workspace', ['title' => $tenant->merchantName, 'tenant' => $tenant]);
                 })->whereNumber('merchant')->name('workspace');
 
+                Route::get('dashboard', DashboardController::class)->whereNumber('merchant')->name('dashboard');
                 Route::resource('plans', PlanController::class)->except('destroy');
                 Route::patch('plans/{plan}/status', [PlanController::class, 'changeStatus'])->name('plans.status');
                 Route::resource('customers', CustomerController::class)->except('destroy');

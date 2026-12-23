@@ -1,6 +1,6 @@
 # Subscription Billing and Usage Metering
 
-The Laravel application has a merchant-scoped billing schema, session sign-in, a Sanctum-protected usage API, queued daily usage summaries, and automated invoices with renewal. Its admin workspace supports merchants, plans, customers, subscriptions with mid-cycle plan changes, usage history, and printable invoices. Dashboard analytics are future work.
+The Laravel application has a merchant-scoped billing schema, session sign-in, a Sanctum-protected usage API, queued daily usage summaries, and automated invoices with renewal. Its admin workspace supports merchants, plans, customers, subscriptions with mid-cycle plan changes, usage history, and printable invoices. A merchant dashboard endpoint provides usage and revenue analytics as JSON.
 
 After signing in at `/login`, a Super Admin can open **Merchants** and select a merchant to manage its plans, customers, and subscriptions. A Merchant Admin can view their merchant and manage its records from the sidebar. Deactivation preserves existing records and plan edits preserve previously captured subscription prices.
 
@@ -21,6 +21,17 @@ The catalog uses Laravel's `CACHE_STORE`. Use `CACHE_STORE=array` for in-memory 
 Saving a plan through Eloquent invalidates only that merchant's catalog after the outermost database transaction commits. An autocommitted save invalidates immediately after the write. Catalog reads inside a transaction bypass the cache, so rolled-back data cannot populate it. A per-merchant cache lock coordinates cache fills and invalidation. Bulk SQL updates bypass Eloquent events and must trigger catalog invalidation after commit if used for plan maintenance.
 
 Subscription creation, plan changes, and renewals read current active plans directly from the database when selecting terms for new periods. Billing for existing periods uses their pricing snapshots, and finalized invoices retain their recorded amounts.
+
+## Merchant dashboard
+
+`GET /merchants/{id}/dashboard` uses the existing session and active-merchant access rules. Calendar windows use UTC and exclusive end dates. The response includes the usage and churn comparison windows, up to five `top_customers`, `projected_overage_revenue` in INR, and `churn_risk`. Usage totals, percentages, and money are decimal strings for precision.
+
+- **Top customers** sums published daily usage through yesterday across each customer's subscriptions. It includes positive totals in descending order and breaks ties by ascending customer ID.
+- **Churn risk** compares the first equally many completed days of this month and last month, capped by the previous month's length. Missing usage counts as zero. A customer is flagged only when previous usage is positive and twice current usage is strictly less than previous usage. The displayed decrease is `(previous − current) × 100 / previous`, rounded to two decimals. The first day of a month has no comparison and produces no flags.
+- **Projected overage** totals the estimated overage on subscription cycles that contain the request time. For each pricing segment, observed usage comes from published summaries through yesterday. Projected units equal `observed units × segment duration / observed segment duration`, rounded half up to whole units. Durations use the actual segment overlap with the cycle and cancellation, including partial days. A segment with no elapsed time before today's cutoff contributes zero. Completed segments use their observed usage once the cutoff passes their end.
+- **Proration and pricing** use the same per-period calculation as invoicing. The prorated allowance is `snapshot included units × segment duration / nominal calendar cycle duration`. Each segment contributes `max(0, projected units − prorated allowance) × snapshot overage rate`, rounded to cents before summing. Mid-cycle plans keep their own rates and allowances. Scheduled changes outside the current cycle do not enter the forecast.
+
+The dashboard reads indexed daily summaries and subscription periods. It assumes observed usage pace continues for the rest of each segment and treats unpublished days as zero. Delayed aggregation and late events can change the results. Invoices still apply their separate usage verification and finalization checks.
 
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
